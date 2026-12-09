@@ -2,7 +2,8 @@ import type { Zone } from '../data/event';
 
 /**
  * Plattegrond Thialf zoals in de huidige shop: West boven (vak K–N), Oost onder (vak A–E, finishzijde),
- * Sven Kramer bocht (Zuid) links, Ireen Wüst bocht (Noord) rechts, mindervaliden bij de Sven Kramer bocht.
+ * Sven Kramer bocht (Zuid) links, Ireen Wüst bocht (Noord) rechts, mindervaliden ín de Sven Kramer bocht
+ * (linkerzijde, iets onder het midden, zoals op de plattegrond van Thialf).
  * Indicatief; VIP (2e etage Oost) schematisch.
  */
 
@@ -46,12 +47,13 @@ export function ThialfMap({ selected = null, available, onSelect, compact, label
 
       {/* bochten */}
       <g className={cls('zuid')} onClick={act('zuid')} {...a11y('zuid', 'Sven Kramer bocht, staanplaats Zuid')}>
-        <path d={band(129, 103, 48, 66, 116, 270)} />
-        {!compact && <text x="72" y="96" textAnchor="middle" dominantBaseline="middle" transform="rotate(-90 72 96)">SVEN KRAMER</text>}
+        <path d={band(129, 103, 48, 66, 92, 156)} />
+        <path d={band(129, 103, 48, 66, 194, 270)} />
+        {!compact && <text x="72" y="74" textAnchor="middle" dominantBaseline="middle" transform="rotate(-90 72 74)">SVEN KRAMER</text>}
       </g>
       <g className={cls('mv')} onClick={act('mv')} {...a11y('mv', 'Mindervaliden tribune')}>
-        <path d={band(129, 103, 48, 66, 92, 112)} />
-        <text x="113" y="163" textAnchor="middle" dominantBaseline="middle" className="t-ico">♿</text>
+        <path d={band(129, 103, 48, 66, 158, 192)} />
+        <text x="72" y="115" textAnchor="middle" dominantBaseline="middle" className="t-ico">♿</text>
       </g>
       <g className={cls('noord')} onClick={act('noord')} {...a11y('noord', 'Ireen Wüst bocht, staanplaats Noord')}>
         <path d={band(231, 103, 48, 66, -90, 90)} />

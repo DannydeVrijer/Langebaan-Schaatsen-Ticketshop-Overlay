@@ -61,7 +61,7 @@ export const zoneInfo: Record<Zone, { title: string; place: string; group: Group
   west: { title: 'Tribune West', short: 'Zitplaats met overzicht over de baan', place: 'Zitplaats West', group: 'zitten', pitch: 'Vaste zitplaats aan het rechte eind, met overzicht over de hele baan.', vakken: 'Vak K – N', proof: '[x.xxx] zitplaatsen · vorig toernooi [xx]% bezet', quote: 'zitten' },
   oost: { title: 'Tribune Oost', short: 'Zitplaats aan de finishzijde', place: 'Zitplaats Oost', group: 'zitten', pitch: 'Zitplaats aan de finishzijde. Je ziet elke eindsprint recht voor je.', vakken: 'Vak A – E', tip: 'Onze tip: finish recht voor je', proof: 'Vorig toernooi als eerste uitverkocht [check]', quote: 'zitten' },
   vip: { title: 'VIP-arrangement', short: 'Lounge, catering en zitplaats Oost', place: '2e etage · Zitplaats Oost', group: 'beleven', pitch: 'Ontvangst, lounge met zicht op de baan, catering en een zitplaats aan de finish.' },
-  mv: { title: 'Mindervaliden tribune', short: 'Toegankelijke plek met goed zicht', place: 'Bij de Sven Kramer bocht', group: 'toegankelijk', pitch: 'Een toegankelijke plek met goed zicht op de baan.' },
+  mv: { title: 'Mindervaliden tribune', short: 'Toegankelijke plek met goed zicht', place: 'In de Sven Kramer bocht (linkerzijde)', group: 'toegankelijk', pitch: 'Een toegankelijke plek met goed zicht op de baan.' },
 };
 
 export const groups: { key: Group; label: string; hint: string }[] = [
