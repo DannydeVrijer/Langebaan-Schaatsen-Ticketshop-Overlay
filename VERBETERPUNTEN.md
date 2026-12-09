@@ -73,3 +73,20 @@ Feedback: te druk. Aangepast:
 - Vakken als compacte rijen (plattegrondje, naam, één regel, vanaf-prijs); tik om aantallen te kiezen.
 - Weg: filterknoppen, stappenbalk op de start, labels, quote per kaart, "incl. servicekosten" per regel, kaders om alles.
 - "Waarom?"-knoppen alleen in demomodus (schakelaar onderaan de pagina).
+
+## v2.3 – meten, terughalen en de tijd ná de koop (9 dec 2026)
+
+Uit de doorloop van 9 dec: de funnel zelf lekte weinig meer; de winst zat vóór en ná de shop en in wat niet gemeten werd.
+
+| Zwak punt | Nu |
+|---|---|
+| Niets gemeten, geen e-mail vóór stap 4 | GA4 e-commerce-events in de dataLayer (`src/track.ts`, zie TRACKING.md); e-mail is het eerste veld en bewaart het mandje → "je mandje staat klaar" (BREVO.md, automation 1); de startpagina herkent het mandje bij terugkomst |
+| Uitverkocht = doodlopende weg | Tik op een uitverkocht vak: alternatieve dagen + wachtlijst (naam + e-mail → Brevo-lijst per dag/vak) |
+| Geboortedatum en geslacht verplicht | Weg uit de checkout. Alleen wat de betaalmethode vraagt (PayPal: adres; iDEAL: niets). Optioneel ná de koop: "Help je ons 20 seconden?" met directe personalisatie |
+| Social proof dun | Per vak: aantal fans vorig toernooi + bezoekersquote in de uitklap (placeholders [ ] tot de Paylogic-cijfers binnen zijn); onderaan een fan in plaats van een schaatser |
+| Bedankpagina stopte | WhatsApp-vriendenlink met dag, vak en ref-code (meetbaar); vier mails zichtbaar als tijdlijn met voorbeeld; profielvragen sturen de inhoud |
+| "Is dit de echte shop?" | Balk "Officiële ticketverkoop · KNSB & House of Sports" boven elk scherm |
+| Dagtegels inwisselbaar | Eén regel per dag: Openingsavond / Sprintmiddag / Slotdag / Het hele toernooi; bekende rijders per dag zodra de deelnemerslijst er is |
+| FAQ doorverkoop leeg | Conceptantwoord, te bevestigen bij KNSB/Paylogic |
+
+Nog aan te leveren (placeholders tussen [ ]): rijders per dag, aantallen per vak uit Paylogic, parkeer- en kindertips voor mail 2 en 3, doorverkoopbeleid, privacyverklaring-links.

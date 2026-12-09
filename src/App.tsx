@@ -9,10 +9,17 @@ import Cart from './screens/Cart';
 import Checkout from './screens/Checkout';
 import Pay from './screens/Pay';
 import Thanks from './screens/Thanks';
+import { rememberReferrer, referrer, track } from './track';
 
 function ScrollTop() {
-  const { pathname } = useLocation();
-  useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
+  const { pathname, search } = useLocation();
+  useEffect(() => {
+    // Vriendenlink: ?ref=<bestelling>&vak=<zone> → onthouden voor de meting van de aankoop
+    const ref = new URLSearchParams(search).get('ref');
+    if (ref && ref !== referrer()) { rememberReferrer(ref); track('referral_visit', { ref }); }
+    window.scrollTo(0, 0);
+    track('page_view', { page_path: pathname });
+  }, [pathname, search]);
   return null;
 }
 

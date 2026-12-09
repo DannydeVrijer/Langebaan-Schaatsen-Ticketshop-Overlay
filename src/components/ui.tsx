@@ -2,8 +2,10 @@ import { Link, useNavigate } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { why } from '../data/why';
+import { event } from '../data/event';
 import { useCatalog } from '../catalog';
 import { mmss, useShop } from '../state';
+import { useTrackLog } from '../track';
 
 const I = {
   chevL: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 6l-6 6 6 6"/></svg>,
@@ -25,6 +27,10 @@ const I = {
   phone: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2" strokeLinecap="round"/></svg>,
   desktop: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"><rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M8 21h8M12 17v4" strokeLinecap="round"/></svg>,
   share: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v12M8 7l4-4 4 4M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7"/></svg>,
+  wa: <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.6.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.1.6a2.7 2.7 0 0 0 1.8-1.2 2.2 2.2 0 0 0 .1-1.2l-.5-.3z"/></svg>,
+  mail: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>,
+  chart: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>,
+  bell: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 21h4"/></svg>,
 };
 export type IconName = keyof typeof I;
 export const Icon = ({ name, size = 18 }: { name: IconName; size?: number }) => (
@@ -72,6 +78,8 @@ export function ShopBar({ back, title = 'WCKT 2026', whyKey }: { back?: string |
   const low = remaining !== null && remaining < 5 * 60_000;
   return (
     <header className="shopbar">
+      <div className="official" aria-label="Officiële verkoop"><Icon name="shield" size={12} /> {event.official}</div>
+      <div className="shopbar-row">
       {back ? (
         <button type="button" className="icon-btn" onClick={() => (typeof back === 'number' ? nav(back) : nav(back))} aria-label="Terug"><Icon name="chevL" size={22} /></button>
       ) : (
@@ -85,6 +93,7 @@ export function ShopBar({ back, title = 'WCKT 2026', whyKey }: { back?: string |
         {count > 0 && <span className="count">{count}</span>}
         {remaining !== null && <span className="time">{mmss(remaining)}</span>}
       </Link>
+      </div>
     </header>
   );
 }
@@ -185,7 +194,43 @@ export function ProtoFooter({ text = 'Fictief voorbeeld. Er wordt niets verkocht
         <input type="checkbox" checked={demo} onChange={(e) => setDemo(e.target.checked)} />
         <span>Ontwerpkeuzes tonen (demo)</span>
       </label>
+      {demo && <TrackPanel />}
     </footer>
+  );
+}
+
+/** Demo: welke meetpunten (GA4/GTM-events) deze sessie heeft verstuurd. */
+function TrackPanel() {
+  const log = useTrackLog();
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" className="why-btn" onClick={() => setOpen(true)}><Icon name="chart" size={16} /> <span>Meetpunten ({log.length})</span></button>
+      {open && (
+        <Sheet title="Meetpunten" eyebrow="dataLayer → GTM → GA4 / Meta" onClose={() => setOpen(false)}>
+          <p className="small muted">Elke actie in de shop stuurt een event naar de dataLayer. In productie leest Google Tag Manager die uit; GA4 en Meta hangen daaraan (zie TRACKING.md). Nieuwste bovenaan.</p>
+          {log.length === 0 && <p className="muted">Nog niets gemeten.</p>}
+          <ol className="track-list">
+            {log.map((e, i) => (
+              <li key={e.at + '-' + i}>
+                <b>{e.name}</b><small>{new Date(e.at).toLocaleTimeString('nl-NL')}</small>
+                <code>{JSON.stringify(e.params, null, 1).replace(/[{}"]/g, '').replace(/\n\s*/g, ' ').trim()}</code>
+              </li>
+            ))}
+          </ol>
+        </Sheet>
+      )}
+    </>
+  );
+}
+
+/** Voorbeeldmail (Brevo-automation) zoals de koper hem krijgt. */
+export function MailPreview({ from = 'Schaatsen.nl tickets', subject, preheader, children }: { from?: string; subject: string; preheader: string; children: ReactNode }) {
+  return (
+    <article className="mail">
+      <header><span className="mail-from">{from}</span><b>{subject}</b><small>{preheader}</small></header>
+      <div className="mail-body">{children}</div>
+    </article>
   );
 }
 

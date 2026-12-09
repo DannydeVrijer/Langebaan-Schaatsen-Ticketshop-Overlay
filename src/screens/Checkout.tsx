@@ -6,9 +6,12 @@ import { Price } from '../components/Price';
 import { useShop } from '../state';
 import { useCatalog } from '../catalog';
 import { createOrder, friendly, getBill, rememberOrder, type ApiBill } from '../api/paylogic';
+import { itemOf, track, value } from '../track';
+import { saveLead } from '../crm';
 
 type PM = { id: string; name: string; required: string[]; costs: number };
-const mockPM: PM[] = paymentMethods.map((p) => ({ id: p.id, name: p.name, required: [], costs: 0 }));
+// Voorbeeld: alleen PayPal vraagt een adres (zoals in de Paylogic-bill); iDEAL en kaarten niets extra's.
+const mockPM: PM[] = paymentMethods.map((p) => ({ id: p.id, name: p.name, required: p.id === 'paypal' ? ['address', 'postal_code', 'city'] : [], costs: 0 }));
 
 type F = {
   first: string; last: string; email: string; phone: string;
@@ -32,6 +35,9 @@ export default function Checkout() {
   const [bill, setBill] = useState<ApiBill | null>(null);
   const [apiErr, setApiErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [saved, setSaved] = useState(false);
+
+  useEffect(() => { track('begin_checkout', { ecommerce: { currency: 'EUR', value: value(shop.lines), items: shop.lines.map(itemOf) } }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Live: betaalmethodes + verplichte velden komen uit de bill van Paylogic (per land).
   const key = shop.lines.map((l) => `${l.item.id}:${l.qty}`).join(',') + '|' + f.country + '|' + f.pay;
@@ -53,8 +59,18 @@ export default function Checkout() {
 
   const set = <K extends keyof F>(k: K, v: F[K]) => setF((x) => ({ ...x, [k]: v }));
   const chosen = pms.find((p) => p.id === f.pay);
-  // Welke velden zijn verplicht? Live: wat de betaalmethode vraagt (+ naam/e-mail altijd). Voorbeeld: alles, zoals de huidige shop.
-  const need = (field: string) => !live || !chosen || chosen.required.includes(field);
+  // Welke velden zijn verplicht? Naam, e-mail en land altijd; de rest alleen als de gekozen betaalmethode erom vraagt
+  // (uit de Paylogic-bill). Geboortedatum en geslacht vragen we niet meer vooraf: dat staat optioneel op de bedankpagina.
+  const need = (field: string) => !!chosen && chosen.required.includes(field);
+  const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(f.email);
+  // E-mail staat vooraan: zodra het klopt bewaren we mandje + adres ("je mandje staat klaar"-mail via Brevo).
+  const keepCart = () => {
+    if (!emailOk || saved) return;
+    saveLead({ email: f.email.trim(), first: f.first.trim() || undefined, qty: shop.qty });
+    track('generate_lead', { source: 'checkout_email' });
+    setSaved(true);
+  };
+  const choosePay = (id: string) => { set('pay', id); const m = pms.find((x) => x.id === id); track('add_payment_info', { payment_type: m?.name ?? id, ecommerce: { currency: 'EUR', value: value(shop.lines), items: shop.lines.map(itemOf) } }); };
   const needDob = need('date_of_birth'), needGender = need('gender'), needAddr = need('address') || need('postal_code') || need('city');
   const liveTotal = bill ? Number((bill.grand_total ?? bill.total).amount) : null;
   const total = (liveTotal ?? shop.total) + (!live && f.protect === 'ja' ? PROTECT : 0);
@@ -74,7 +90,7 @@ export default function Checkout() {
   const err: Partial<Record<keyof F, string>> = {
     first: f.first.trim() ? '' : 'Vul je voornaam in.',
     last: f.last.trim() ? '' : 'Vul je achternaam in.',
-    email: /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(f.email) ? '' : 'Vul een geldig e-mailadres in, bijv. naam@voorbeeld.nl.',
+    email: emailOk ? '' : 'Vul een geldig e-mailadres in, bijv. naam@voorbeeld.nl.',
     dd: !needDob || birthOk ? '' : 'Vul een geldige geboortedatum in (dag, maand, jaar).',
     gender: !needGender || f.gender ? '' : 'Kies een optie.',
     zip: !needAddr || (nlAuto ? zipOk : f.zip.trim()) ? '' : 'Vul je postcode in, bijv. 8443 DZ.',
@@ -163,12 +179,19 @@ export default function Checkout() {
 
         <fieldset>
           <legend><span className="n">1</span> Waar sturen we je tickets heen?</legend>
+          <label>E-mailadres<span className="why">Hier komen je e-tickets binnen. Maak je het nu niet af, dan bewaren we je mandje op dit adres.</span>
+            <input id="f-email" type="email" inputMode="email" autoComplete="email" enterKeyHint="next" value={f.email} onChange={(e) => set('email', e.target.value)} onBlur={keepCart} {...inv('email')} />{show('email')}
+            {saved && <span className="saved"><Icon name="check" size={12} /> Mandje bewaard</span>}
+          </label>
           <div className="grid-2">
-            <label>Voornaam<input id="f-first" autoComplete="given-name" value={f.first} onChange={(e) => set('first', e.target.value)} {...inv('first')} />{show('first')}</label>
+            <label>Voornaam<input id="f-first" autoComplete="given-name" value={f.first} onChange={(e) => set('first', e.target.value)} onBlur={() => saved && f.first.trim() && saveLead({ email: f.email.trim(), first: f.first.trim(), qty: shop.qty })} {...inv('first')} />{show('first')}</label>
             <label>Achternaam<input id="f-last" autoComplete="family-name" value={f.last} onChange={(e) => set('last', e.target.value)} {...inv('last')} />{show('last')}</label>
           </div>
-          <label>E-mailadres<span className="why">Hier komen je e-tickets binnen.</span>
-            <input id="f-email" type="email" inputMode="email" autoComplete="email" value={f.email} onChange={(e) => set('email', e.target.value)} {...inv('email')} />{show('email')}
+          <label>Land<span className="why">Bepaalt welke betaalmethodes we kunnen aanbieden.</span>
+            <select autoComplete="country" value={f.country} onChange={(e) => set('country', e.target.value)}>
+              <optgroup label="Meest gekozen"><option value="NL">Nederland</option><option value="BE">België</option><option value="DE">Duitsland</option><option value="NO">Noorwegen</option></optgroup>
+              <optgroup label="Overige landen"><option value="AT">Oostenrijk</option><option value="CA">Canada</option><option value="CN">China</option><option value="JP">Japan</option><option value="PL">Polen</option><option value="US">Verenigde Staten</option><option value="XX">Ander land</option></optgroup>
+            </select>
           </label>
           <label><span className="lbl-row">Telefoonnummer <i className="opt">optioneel</i></span><span className="why">Alleen als er op de dag zelf iets verandert.</span>
             <div className="phone"><select aria-label="Landcode" defaultValue="+31"><option>+31</option><option>+32</option><option>+49</option><option>+47</option></select>
@@ -179,10 +202,22 @@ export default function Checkout() {
         {apiErr && <p className="alert" role="alert">{apiErr}</p>}
 
         <fieldset>
-          <legend><span className="n">2</span> {live ? 'Gegevens voor je betaling' : 'Een paar vragen van de organisatie'}</legend>
-          {live
-            ? <p className="why block">{chosen ? `${chosen.name} vraagt om deze gegevens.` : 'Kies hieronder eerst je betaalmethode; dan zie je welke gegevens nodig zijn.'}</p>
-            : <p className="why block">De KNSB en House of Sports gebruiken dit om bezoekers beter te leren kennen. [doel bevestigen + privacyverklaring linken]</p>}
+          <legend><span className="n">2</span> Hoe wil je betalen?</legend>
+          <div className="pay-grid" role="radiogroup" aria-label="Betaalmethode" id="f-pay" tabIndex={-1}>
+            {pms.length === 0 && live && <p className="why block">Betaalmethodes ophalen…</p>}
+            {pms.map((p) => (
+              <button key={p.id} type="button" role="radio" aria-checked={f.pay === p.id} className={`pay ${f.pay === p.id ? 'on' : ''}`} onClick={() => choosePay(p.id)}>
+                <span className="radio" aria-hidden />{p.name}{/ideal/i.test(p.name) && <small className="pm-tag">Meest gebruikt in NL</small>}{p.costs > 0 && <small className="pm-tag">+ {euro(p.costs)}</small>}
+              </button>
+            ))}
+          </div>
+          {show('pay')}
+          <p className="why block"><Icon name="ticket" size={14} /> Verzending: e-tickets per mail, direct na betalen.</p>
+        </fieldset>
+
+        {(needDob || needGender || needAddr) && <fieldset>
+          <legend><span className="n">2b</span> Gegevens voor {chosen?.name}</legend>
+          <p className="why block">{chosen?.name} vraagt hier zelf om; met iDEAL hoeft dit niet.</p>
           {needDob && <>
           <div className="lbl">Geboortedatum</div>
           <div className="dob" role="group" aria-label="Geboortedatum">
@@ -201,12 +236,6 @@ export default function Checkout() {
           </div>
           {show('gender')}
           </>}
-          <label>Land
-            <select autoComplete="country" value={f.country} onChange={(e) => set('country', e.target.value)}>
-              <optgroup label="Meest gekozen"><option value="NL">Nederland</option><option value="BE">België</option><option value="DE">Duitsland</option><option value="NO">Noorwegen</option></optgroup>
-              <optgroup label="Overige landen"><option value="AT">Oostenrijk</option><option value="CA">Canada</option><option value="CN">China</option><option value="JP">Japan</option><option value="PL">Polen</option><option value="US">Verenigde Staten</option><option value="XX">Ander land</option></optgroup>
-            </select>
-          </label>
           {needAddr && <>
           <div className="grid-2 zip">
             <label>Postcode<input id="f-zip" autoComplete="postal-code" value={f.zip} placeholder={f.country === 'NL' ? '1234 AB' : ''} onChange={(e) => set('zip', e.target.value.toUpperCase())} {...inv('zip')} />{show('zip')}</label>
@@ -226,24 +255,10 @@ export default function Checkout() {
             </>
           )}
           </>}
-        </fieldset>
-
-        <fieldset>
-          <legend><span className="n">3</span> Hoe wil je betalen?</legend>
-          <div className="pay-grid" role="radiogroup" aria-label="Betaalmethode" id="f-pay" tabIndex={-1}>
-            {pms.length === 0 && live && <p className="why block">Betaalmethodes ophalen…</p>}
-            {pms.map((p) => (
-              <button key={p.id} type="button" role="radio" aria-checked={f.pay === p.id} className={`pay ${f.pay === p.id ? 'on' : ''}`} onClick={() => set('pay', p.id)}>
-                <span className="radio" aria-hidden />{p.name}{/ideal/i.test(p.name) && <small className="pm-tag">Meest gebruikt in NL</small>}{p.costs > 0 && <small className="pm-tag">+ {euro(p.costs)}</small>}
-              </button>
-            ))}
-          </div>
-          {show('pay')}
-          <p className="why block"><Icon name="ticket" size={14} /> Verzending: e-tickets per mail, direct na betalen.</p>
-        </fieldset>
+        </fieldset>}
 
         {!live && <fieldset>
-          <legend><span className="n">4</span> Annuleringsbescherming</legend>
+          <legend><span className="n">3</span> Annuleringsbescherming</legend>
           <p className="why block">Kun je onverwacht niet? Dan krijg je tot 100% van je ticketprijs terug, bijvoorbeeld bij ziekte, letsel of vertraging in het OV. Afgehandeld door XCover. [voorwaarden linken]</p>
           <div className="choice" role="radiogroup" aria-label="Annuleringsbescherming" id="f-protect" tabIndex={-1}>
             <button type="button" role="radio" aria-checked={f.protect === 'ja'} className={f.protect === 'ja' ? 'on' : ''} onClick={() => set('protect', 'ja')}>
@@ -257,7 +272,7 @@ export default function Checkout() {
         </fieldset>}
 
         <fieldset>
-          <legend><span className="n">{live ? 4 : 5}</span> Op de hoogte blijven? <i className="opt">optioneel</i></legend>
+          <legend><span className="n">{live ? 3 : 4}</span> Op de hoogte blijven? <i className="opt">optioneel</i></legend>
           <label className="check"><input type="checkbox" checked={f.optKnsb} onChange={(e) => set('optKnsb', e.target.checked)} /><span><b>Als eerste horen wanneer de kaartverkoop start</b>, plus schaatsnieuws en acties van schaatsen.nl.</span></label>
           <label className="check"><input type="checkbox" checked={f.optHos} onChange={(e) => set('optHos', e.target.checked)} /><span><b>Updates over evenementen en promoties</b> van House of Sports, eventpartner van de KNSB.</span></label>
           <label className="check"><input type="checkbox" checked={f.optWa} onChange={(e) => set('optWa', e.target.checked)} /><span><b>Via WhatsApp</b> berichten ontvangen van House of Sports.</span></label>

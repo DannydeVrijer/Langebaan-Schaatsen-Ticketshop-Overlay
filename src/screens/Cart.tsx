@@ -6,6 +6,7 @@ import { useCatalog } from '../catalog';
 import { friendly, getBill } from '../api/paylogic';
 import { ActionBar, Icon, ShopBar, StepBar, Stepper } from '../components/ui';
 import { mmss, useShop, type Line } from '../state';
+import { itemOf, track, value } from '../track';
 
 const order: DayKey[] = ['vr', 'za', 'zo', 'pp'];
 
@@ -17,6 +18,7 @@ export default function Cart() {
   const [bill, setBill] = useState<{ total: number; fees: number } | null>(null);
   const [billErr, setBillErr] = useState<string | null>(null);
   const key = shop.lines.map((l) => `${l.item.id}:${l.qty}`).join(',');
+  useEffect(() => { if (shop.lines.length) track('view_cart', { ecommerce: { currency: 'EUR', value: value(shop.lines), items: shop.lines.map(itemOf) } }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!live || !shop.lines.length) { setBill(null); return; }
     let alive = true;

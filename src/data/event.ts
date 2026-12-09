@@ -17,6 +17,8 @@ export const event = {
   doorsNote: 'Thialf is 1,5 uur voor de eerste start open.',
   stakes: 'Wie pakt de startbewijzen voor de World Cups?',
   calStart: '20261030', calEnd: '20261102',
+  official: 'Officiële ticketverkoop · KNSB & House of Sports',
+  shareText: (dag: string, plek: string, link: string) => `Ik ga ${dag} naar het World Cup Kwalificatietoernooi in Thialf, ${plek}. Ga je mee? Via deze link kies je dezelfde dag en plek: ${link}`,
 };
 
 export type Day = {
@@ -27,25 +29,37 @@ export type Day = {
   time: string;
   races: string[];
   teaser: string;    // voorpret (OI: anticiperend enthousiasme)
+  tagline: string;   // één regel: wat maak je déze dag mee (maakt de tegels onderscheidend)
+  riders: string[];  // bekende rijders zodra de deelnemerslijst er is; leeg = niet tonen
 };
 
 export const days: Day[] = [
   { key: 'vr', name: 'Vrijdag', date: '30 okt', long: 'Vrijdag 30 oktober', time: '18:00 – 22:18',
     races: ['5000 m mannen', '1e 500 m mannen', '1500 m vrouwen', '2e 500 m mannen'],
-    teaser: 'Avondsessie: de lange 5000 m en twee keer de sprint bij de mannen.' },
+    teaser: 'Avondsessie: de lange 5000 m en twee keer de sprint bij de mannen.',
+    tagline: 'Openingsavond · de 5000 m',
+    riders: ['[Rijder 1]', '[Rijder 2]', '[Rijder 3]'] },
   { key: 'za', name: 'Zaterdag', date: '31 okt', long: 'Zaterdag 31 oktober', time: '14:00 – 17:38',
     races: ['3000 m vrouwen', '1e 500 m vrouwen', '1500 m mannen', '2e 500 m vrouwen'],
-    teaser: 'Middag vol vrouwensprint en de 1500 m bij de mannen.' },
+    teaser: 'Middag vol vrouwensprint en de 1500 m bij de mannen.',
+    tagline: 'Sprintmiddag · 500 m vrouwen',
+    riders: ['[Rijdster 1]', '[Rijdster 2]', '[Rijder 3]'] },
   { key: 'zo', name: 'Zondag', date: '1 nov', long: 'Zondag 1 november', time: '12:00 – 16:01',
     races: ['10.000 m mannen', '5000 m vrouwen', '1000 m vrouwen', '1000 m mannen', 'Massastart vrouwen', 'Massastart mannen', 'Ploegenachtervolging vrouwen', 'Ploegenachtervolging mannen'],
-    teaser: 'Slotdag met 8 onderdelen, van de 10 km tot de massastart.' },
+    teaser: 'Slotdag met 8 onderdelen, van de 10 km tot de massastart.',
+    tagline: 'Slotdag · massastart en 10 km',
+    riders: ['[Rijder 1]', '[Rijdster 2]'] },
 ];
 
-export const zoneInfo: Record<Zone, { title: string; place: string; group: Group; pitch: string; vakken?: string; tip?: string; short: string }> = {
-  noord: { title: 'Ireen Wüst bocht', short: 'Staan in de bocht, waar het feest is', place: 'Staanplaats Noord', group: 'staan', pitch: 'Staan in de bocht, dicht op de schaatsers. Hier is het feest het luidst.', tip: 'Onze tip voor sfeer' },
-  zuid: { title: 'Sven Kramer bocht', short: 'Staan in de bocht, op topsnelheid', place: 'Staanplaats Zuid', group: 'staan', pitch: 'Staan in de bocht waar de schaatsers met topsnelheid langs komen.' },
-  west: { title: 'Tribune West', short: 'Zitplaats met overzicht over de baan', place: 'Zitplaats West', group: 'zitten', pitch: 'Vaste zitplaats aan het rechte eind, met overzicht over de hele baan.', vakken: 'Vak K – N' },
-  oost: { title: 'Tribune Oost', short: 'Zitplaats aan de finishzijde', place: 'Zitplaats Oost', group: 'zitten', pitch: 'Zitplaats aan de finishzijde. Je ziet elke eindsprint recht voor je.', vakken: 'Vak A – E', tip: 'Onze tip: finish recht voor je' },
+/**
+ * proof = echte sociale bewijskracht per vak: aantallen uit Paylogic (capaciteit × bezetting vorig toernooi)
+ * en een bezoekersquote (magievanschaatsen.nl). Alleen tonen als het klopt; [ ] = nog aan te leveren.
+ */
+export const zoneInfo: Record<Zone, { title: string; place: string; group: Group; pitch: string; vakken?: string; tip?: string; short: string; proof?: string; quote?: keyof typeof quotes }> = {
+  noord: { title: 'Ireen Wüst bocht', short: 'Staan in de bocht, waar het feest is', place: 'Staanplaats Noord', group: 'staan', pitch: 'Staan in de bocht, dicht op de schaatsers. Hier is het feest het luidst.', tip: 'Onze tip voor sfeer', proof: 'Vorig toernooi [2.100] fans op zaterdag · uitverkocht in [jaar]', quote: 'noord' },
+  zuid: { title: 'Sven Kramer bocht', short: 'Staan in de bocht, op topsnelheid', place: 'Staanplaats Zuid', group: 'staan', pitch: 'Staan in de bocht waar de schaatsers met topsnelheid langs komen.', proof: 'Vorig toernooi [1.800] fans op zaterdag', quote: 'zuid' },
+  west: { title: 'Tribune West', short: 'Zitplaats met overzicht over de baan', place: 'Zitplaats West', group: 'zitten', pitch: 'Vaste zitplaats aan het rechte eind, met overzicht over de hele baan.', vakken: 'Vak K – N', proof: '[x.xxx] zitplaatsen · vorig toernooi [xx]% bezet', quote: 'zitten' },
+  oost: { title: 'Tribune Oost', short: 'Zitplaats aan de finishzijde', place: 'Zitplaats Oost', group: 'zitten', pitch: 'Zitplaats aan de finishzijde. Je ziet elke eindsprint recht voor je.', vakken: 'Vak A – E', tip: 'Onze tip: finish recht voor je', proof: 'Vorig toernooi als eerste uitverkocht [check]', quote: 'zitten' },
   vip: { title: 'VIP-arrangement', short: 'Lounge, catering en zitplaats Oost', place: '2e etage · Zitplaats Oost', group: 'beleven', pitch: 'Ontvangst, lounge met zicht op de baan, catering en een zitplaats aan de finish.' },
   mv: { title: 'Mindervaliden tribune', short: 'Toegankelijke plek met goed zicht', place: 'Bij de Sven Kramer bocht', group: 'toegankelijk', pitch: 'Een toegankelijke plek met goed zicht op de baan.' },
 };
@@ -143,7 +157,7 @@ export const usps = ['E-ticket direct in je mail', 'Veilig betalen met iDEAL', '
 /* ---------- veelgestelde vragen op het moment van twijfel ---------- */
 export const faq = [
   { q: 'Wanneer krijg ik mijn tickets?', a: 'Direct na betalen als e-ticket in je mail. Toon ze op je telefoon bij de ingang.' },
-  { q: 'Kan ik mijn ticket doorverkopen of overdragen?', a: '[beleid doorverkoop/overdracht aanleveren]' },
+  { q: 'Kan ik mijn ticket doorverkopen of overdragen?', a: 'Kun je toch niet? Dan mag je je e-ticket doorgeven aan iemand anders; stuur gewoon de mail door. Doorverkopen boven de ticketprijs is niet toegestaan en tickets van onofficiële sites worden bij de ingang niet gegarandeerd. [concept: beleid bevestigen bij KNSB/Paylogic, voorwaarden linken]' },
   { q: 'Moet mijn kind een ticket hebben?', a: 'Kinderen t/m 5 jaar hebben gratis toegang. Van 6 t/m 12 jaar koop je een kindticket, vanaf 13 jaar een regulier ticket.' },
   { q: 'Hoe laat moet ik er zijn?', a: 'Thialf is 1,5 uur voor de eerste start open. Kom op tijd, zeker op zaterdag en zondag.' },
   { q: 'Wat als ik niet kan komen?', a: 'Met annuleringsbescherming (+2,- bij afrekenen) krijg je tot 100% terug bij o.a. ziekte of OV-vertraging. Voorwaarden van XCover.' },

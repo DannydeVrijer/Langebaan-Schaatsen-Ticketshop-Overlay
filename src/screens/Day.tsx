@@ -1,5 +1,5 @@
-import { useMemo, useRef, useState } from 'react';
-import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { audienceLabel, dayOf, days, euro, event, faq, groups, kidsRules, quotes, usps, vipStack, zoneInfo, type DayKey, type Product, type Zone } from '../data/event';
 import { useCatalog } from '../catalog';
 import { ThialfMap } from '../components/ThialfMap';
@@ -7,6 +7,8 @@ import { ActionBar, Icon, ProtoFooter, Sheet, ShopBar, Stepper } from '../compon
 import { Price } from '../components/Price';
 import { useShop } from '../state';
 import { asset } from '../asset';
+import { itemOf, referrer, track } from '../track';
+import { addWaitlist, clearLead, getLead, waitlistList } from '../crm';
 
 const minOf = (ps: Product[]) => { const a = ps.filter((p) => !p.soldOut); const v = a.filter((p) => p.audience !== 'kids'); return Math.min(...(v.length ? v : a).map((p) => p.price)); };
 
@@ -24,7 +26,11 @@ export default function Day() {
   const [info, setInfo] = useState<Zone | null>(null);
   const [sheet, setSheet] = useState<'prog' | 'map' | 'faq' | null>(null);
   const [added, setAdded] = useState<Product | null>(null);
+  const [wait, setWait] = useState<Zone | null>(null);
   const refs = useRef<Partial<Record<Zone, HTMLElement | null>>>({});
+  const { search } = useLocation();
+  const viaFriend = referrer();
+  const friendZone = new URLSearchParams(search).get('vak') as Zone | null;
 
   const ofDay = useMemo(() => products.filter((p) => p.day === day), [day, products]);
   const zones = [...new Set(ofDay.map((p) => p.zone))];
@@ -44,6 +50,13 @@ export default function Day() {
     return null;
   }, [shop.lines, shop.qty, day]);
 
+  // Meten: lijst bekeken (per dag). Vriendenlink: het vak van de vriend(in) direct openklappen.
+  useEffect(() => {
+    if (!day || status !== 'live' && status !== 'mock') return;
+    track('view_item_list', { item_list_id: `tickets_${day}`, item_list_name: `Tickets ${day}` });
+    if (friendZone && zoneInfo[friendZone]) setOpen(friendZone);
+  }, [day, status]); // eslint-disable-line react-hooks/exhaustive-deps
+
   if (!day) return <DayPicker />;
   if (status === 'loading' || status === 'error') return <CatalogState status={status} error={error} reload={reload} />;
   if (!segs.some((t) => t.key === day)) return <Navigate to="/" replace />;
@@ -58,8 +71,12 @@ export default function Day() {
   const change = (p: Product, n: number) => {
     const before = shop.qty[p.id] ?? 0;
     shop.setQty(p.id, n);
+    const line = { kind: 'ticket' as const, item: p, qty: Math.abs(n - before) };
+    track(n > before ? 'add_to_cart' : 'remove_from_cart', { ecommerce: { currency: 'EUR', value: p.price * Math.abs(n - before), items: [itemOf(line)] } });
     if (before === 0 && n === 1) setAdded(p);
   };
+  /** Andere dagen waarop dit vak nog wél te koop is (alternatief bij uitverkocht). */
+  const elsewhere = (z: Zone) => days.filter((x) => x.key !== day && products.some((p) => p.day === x.key && p.zone === z && !p.soldOut));
 
   const suggestions = (p: Product) => {
     const out: { id: string; t: string; s: string; price: number; max: number }[] = [];
@@ -106,6 +123,15 @@ export default function Day() {
           : <>Vrijdag, zaterdag én zondag{ppSave ? <> · <b className="save">bespaar tot {euro(ppSave.save)}</b></> : null}</>}
       </p>
 
+      {d && d.riders.length > 0 && <p className="riders"><b>Op het ijs:</b> {d.riders.join(', ')} <span className="muted">· deelnemerslijst volgt</span></p>}
+
+      {viaFriend && (
+        <aside className="friend">
+          <Icon name="users" size={18} />
+          <span><b>Je bent uitgenodigd.</b> Kies dezelfde dag en plek als je vriend(in), dan staan jullie samen.</span>
+        </aside>
+      )}
+
       <p className="price-note">Prijzen per persoon, inclusief servicekosten. Kinderen t/m 5 jaar gratis.</p>
 
       <div className="day-grid">
@@ -122,17 +148,17 @@ export default function Day() {
               const inCart = ps.reduce((s, p) => s + (shop.qty[p.id] ?? 0), 0);
               return (
                 <article key={z} ref={(el) => { refs.current[z] = el; }} className={`zrow ${isOpen ? 'open' : ''} ${allOut ? 'out' : ''}`}>
-                  <button type="button" className="zrow-head" aria-expanded={isOpen} disabled={allOut} onClick={() => setOpen(isOpen ? null : z)}>
+                  <button type="button" className="zrow-head" aria-expanded={allOut ? undefined : isOpen} onClick={() => (allOut ? setWait(z) : setOpen(isOpen ? null : z))}>
                     <span className="zrow-map"><ThialfMap compact selected={z} label={`Ligging ${zi.title}`} /></span>
                     <span className="zrow-txt">
                       <b>{zi.title}</b>
                       <small>{allOut ? 'Uitverkocht op deze dag' : zi.short}</small>
                     </span>
                     <span className="zrow-price">
-                      {allOut ? '' : <><small>vanaf</small><Price v={minOf(ps)} /></>}
+                      {allOut ? <small className="wl-lbl">Wachtlijst</small> : <><small>vanaf</small><Price v={minOf(ps)} /></>}
                     </span>
                     {inCart > 0 && <i className="dot-n" aria-label={`${inCart} in je mandje`}>{inCart}</i>}
-                    {!allOut && <span className="chev" aria-hidden><Icon name="chev" size={18} /></span>}
+                    <span className="chev" aria-hidden><Icon name="chev" size={18} /></span>
                   </button>
                   {isOpen && (
                     <div className="zrow-body">
@@ -144,11 +170,17 @@ export default function Day() {
                               <span>{audienceLabel[p.audience]}</span>
                               <b>{cmp && <s className="was">{euro(cmp.los)}</s>} <Price v={p.price} /></b>
                             </span>
-                            {p.soldOut ? <span className="sold-lbl">Uitverkocht</span>
+                            {p.soldOut ? <button type="button" className="sold-lbl link" onClick={() => setWait(z)}>Uitverkocht · wachtlijst</button>
                               : <Stepper value={shop.qty[p.id] ?? 0} max={Math.min(p.max, maxPerOrder)} onChange={(n) => change(p, n)} label={`${zi.title}, ${audienceLabel[p.audience]}`} />}
                           </div>
                         );
                       })}
+                      {(zi.proof || zi.quote) && (
+                        <div className="proof">
+                          {zi.proof && <span className="proof-n"><Icon name="users" size={14} /> {zi.proof}</span>}
+                          {zi.quote && quotes[zi.quote] && <q>{quotes[zi.quote].q} <i>— {quotes[zi.quote].who}</i></q>}
+                        </div>
+                      )}
                       <div className="zrow-foot">
                         <span>{zi.place}{zi.vakken ? ` · ${zi.vakken}` : ''}{ps.some((p) => p.limited) ? ' · beperkt beschikbaar' : ''}</span>
                         {(z === 'vip' || ps.some((p) => p.audience === 'kids')) && (
@@ -198,8 +230,8 @@ export default function Day() {
       </ul>
 
       <figure className="quote-quiet">
-        <blockquote>{quotes.thialf.q}</blockquote>
-        <figcaption>{quotes.thialf.who}</figcaption>
+        <blockquote>{quotes.zitten.q}</blockquote>
+        <figcaption>{quotes.zitten.who} · magievanschaatsen.nl</figcaption>
       </figure>
 
       <ProtoFooter />
@@ -237,6 +269,8 @@ export default function Day() {
           </div>
         </Sheet>
       )}
+
+      {wait && <WaitlistSheet zone={wait} day={day as DayKey} alternatives={elsewhere(wait)} onClose={() => setWait(null)} />}
 
       {sheet === 'prog' && (
         <Sheet title="Programma" eyebrow="Onder voorbehoud" onClose={() => setSheet(null)}>
@@ -285,8 +319,11 @@ function DayPicker() {
   const nav = useNavigate();
   const { minAdult, ppCompare, status, error, reload } = useCatalog();
   const [prog, setProg] = useState(false);
+  // "Je mandje staat nog klaar": in het echt komt de koper via de herinneringsmail van Brevo terug; hier herkennen we het opgeslagen mandje.
+  const [lead, setLead] = useState(() => { const l = getLead(); return l && Object.keys(l.qty).length && !shop.count ? l : null; });
   if (status === 'loading' || status === 'error') return <CatalogState status={status} error={error} reload={reload} />;
   const ppSave = ppCompare('noord', 'volw');
+  const restoreLead = () => { if (!lead) return; Object.entries(lead.qty).forEach(([id, n]) => shop.setQty(id, n)); track('cart_restored', { source: 'reminder' }); setLead(null); nav('/winkelmand'); };
   const count = (k: DayKey) => shop.lines.filter((l) => l.kind === 'ticket' && l.item.day === k).reduce((s, l) => s + l.qty, 0);
   return (
     <main className={`screen ${shop.ticketCount ? 'has-ab' : ''}`}>
@@ -304,20 +341,28 @@ function DayPicker() {
         </div>
       </section>
 
+      {lead && (
+        <aside className="friend lead">
+          <Icon name="cart" size={18} />
+          <span><b>Welkom terug{lead.first ? `, ${lead.first}` : ''}.</b> Je mandje van {new Date(lead.at).toLocaleDateString('nl-NL', { weekday: 'long' })} staat nog klaar ({(() => { const n = Object.values(lead.qty).reduce((a, b) => a + b, 0); return `${n} ${n === 1 ? 'item' : 'items'}`; })()}).</span>
+          <span className="lead-btns"><button type="button" className="btn btn-primary sm" onClick={restoreLead}>Terugzetten</button><button type="button" className="inline-link" onClick={() => { clearLead(); setLead(null); }}>Nee</button></span>
+        </aside>
+      )}
+
       <h2 className="pick-h">Welke dag kom je?</h2>
       <div className="pick-list">
         {days.map((x) => (
-          <Link key={x.key} to={`/tickets/${x.key}`} className="pick">
+          <Link key={x.key} to={`/tickets/${x.key}`} className="pick" onClick={() => track('select_item', { item_list_id: 'dagen', day: x.key })}>
             <span className="pick-date"><b>{x.date.split(' ')[0]}</b><i>{x.date.split(' ')[1]}</i></span>
-            <span className="pick-txt"><b>{x.name}</b><small>{x.time} · {x.races.length} afstanden</small></span>
+            <span className="pick-txt"><b>{x.name}</b><small className="tag">{x.tagline}</small><small>{x.time} · {x.races.length} afstanden</small></span>
             <span className="zrow-price">{minAdult(x.key) != null ? <><small>vanaf</small><Price v={minAdult(x.key)!} /></> : <small>uitverkocht</small>}</span>
             {count(x.key) > 0 && <i className="dot-n">{count(x.key)}</i>}
             <span className="chev" aria-hidden><Icon name="chev" size={18} /></span>
           </Link>
         ))}
-        <Link to="/tickets/pp" className="pick pp">
+        <Link to="/tickets/pp" className="pick pp" onClick={() => track('select_item', { item_list_id: 'dagen', day: 'pp' })}>
           <span className="pick-date pp"><b>3</b><i>dagen</i></span>
-          <span className="pick-txt"><b>Alle 3 dagen</b><small>Passe-partout{ppSave ? ` · bespaar tot ${euro(ppSave.save)}` : ''}</small></span>
+          <span className="pick-txt"><b>Alle 3 dagen</b><small className="tag">Het hele toernooi · alle 16 onderdelen</small><small>Passe-partout{ppSave ? ` · bespaar tot ${euro(ppSave.save)}` : ''}</small></span>
           <span className="zrow-price">{minAdult('pp') != null ? <><small>vanaf</small><Price v={minAdult('pp')!} /></> : <small>uitverkocht</small>}</span>
           {count('pp') > 0 && <i className="dot-n">{count('pp')}</i>}
           <span className="chev" aria-hidden><Icon name="chev" size={18} /></span>
@@ -353,6 +398,49 @@ function DayPicker() {
     </main>
   );
 }
+
+/** Uitverkocht: alternatief tonen én wachtlijst (naam + e-mail → Brevo-lijst per dag/vak). */
+function WaitlistSheet({ zone, day, alternatives, onClose }: { zone: Zone; day: DayKey; alternatives: { key: DayKey; name: string }[]; onClose: () => void }) {
+  const [f, setF] = useState({ first: '', email: '' });
+  const [done, setDone] = useState(false);
+  const [tried, setTried] = useState(false);
+  const zi = zoneInfo[zone];
+  const okMail = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(f.email);
+  const submit = (e: FormEvent) => {
+    e.preventDefault(); setTried(true);
+    if (!f.first.trim() || !okMail) return;
+    addWaitlist({ first: f.first.trim(), email: f.email.trim(), day, zone });
+    track('waitlist_signup', { day, zone, list: waitlistList(day, zone) });
+    setDone(true);
+  };
+  return (
+    <Sheet title={done ? 'Je staat op de wachtlijst' : 'Uitverkocht op deze dag'} eyebrow={`${zi.title} · ${dayLabelShort(day)}`} onClose={onClose}>
+      {done ? (
+        <>
+          <p className="friend"><Icon name="check" size={18} /><span>Komt er plek vrij in de {zi.title} op {dayLabelShort(day)}, dan krijg je als eerste een mail op <b>{f.email}</b>. Geen plek: geen mail.</span></p>
+          {alternatives.length > 0 && <p className="small muted">Wil je zeker zijn van een plek? {alternatives.map((a) => <Link key={a.key} to={`/tickets/${a.key}`} replace className="inline-link" onClick={onClose}>{a.name}</Link>).reduce<ReactNode[]>((acc, el, i) => (i ? [...acc, ' of ', el] : [el]), [])} is nog beschikbaar.</p>}
+          <div className="sheet-actions"><button type="button" className="btn btn-primary" onClick={onClose}>Sluiten</button></div>
+        </>
+      ) : (
+        <form onSubmit={submit} noValidate className="form tight">
+          {alternatives.length > 0 && (
+            <div className="alt">
+              <b>Nog wel plek in de {zi.title}:</b>
+              <div className="alt-btns">{alternatives.map((a) => <Link key={a.key} to={`/tickets/${a.key}`} replace className="btn btn-secondary sm" onClick={onClose}>{a.name}</Link>)}</div>
+            </div>
+          )}
+          <p className="small">Of zet je op de wachtlijst voor {dayLabelShort(day)}. Komt er een plek vrij (annulering of extra vak), dan mailen we je als eerste. Dat is het enige waarvoor we je adres gebruiken.</p>
+          <div className="grid-2">
+            <label>Voornaam<input autoComplete="given-name" value={f.first} onChange={(e) => setF({ ...f, first: e.target.value })} aria-invalid={tried && !f.first.trim()} />{tried && !f.first.trim() && <span className="field-err">Vul je voornaam in.</span>}</label>
+            <label>E-mailadres<input type="email" inputMode="email" autoComplete="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} aria-invalid={tried && !okMail} />{tried && !okMail && <span className="field-err">Vul een geldig e-mailadres in.</span>}</label>
+          </div>
+          <div className="sheet-actions"><button type="button" className="btn btn-ghost" onClick={onClose}>Sluiten</button><button type="submit" className="btn btn-primary"><Icon name="bell" size={16} /> Zet me op de wachtlijst</button></div>
+        </form>
+      )}
+    </Sheet>
+  );
+}
+const dayLabelShort = (k: DayKey) => (k === 'pp' ? 'alle 3 dagen' : dayOf(k)!.name.toLowerCase());
 
 /** Laad- en foutweergave voor de live catalogus. */
 function CatalogState({ status, error, reload }: { status: 'loading' | 'error'; error: string | null; reload: () => void }) {

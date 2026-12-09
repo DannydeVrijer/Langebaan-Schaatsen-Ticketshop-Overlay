@@ -1,7 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Link, Navigate } from 'react-router-dom';
-import { audienceLabel, days, dayOf, euro, event, zoneInfo } from '../data/event';
-import { Chevrons, Icon, ProtoFooter, ShopBar, TrackRing } from '../components/ui';
+import { audienceLabel, days, dayOf, euro, event, zoneInfo, type Day, type Zone } from '../data/event';
+import { Chevrons, Icon, MailPreview, ProtoFooter, Sheet, ShopBar, TrackRing } from '../components/ui';
+import { track } from '../track';
+import { getProfile, saveProfile, type Profile } from '../crm';
+import type { Order } from '../state';
 import { Price } from '../components/Price';
 import { useShop } from '../state';
 import { useCatalog } from '../catalog';
@@ -119,9 +122,14 @@ function MockThanks() {
   // Eén vervolgaanbod: parkeren als dat ontbreekt
   const upsell = !hasPark && firstDay ? { t: `Toch met de auto naar Thialf op ${firstDay.name.toLowerCase()}?`, s: 'Een parkeerticket kost 10,-. Je kunt hem nu nog toevoegen.' } : null;
 
+  // Vriendenlink: dezelfde dag en hetzelfde vak staan al klaar, en de meting weet via ?ref= wie de uitnodiging stuurde.
+  const firstZone = (tickets[0]?.item as { zone?: Zone } | undefined)?.zone;
+  const refLink = `${location.origin}${location.pathname}#/tickets/${firstDay?.key ?? 'za'}${firstZone ? `?vak=${firstZone}&` : '?'}ref=${o.id}&utm_source=whatsapp&utm_medium=share&utm_campaign=vriendenlink`;
+  const shareText = event.shareText(firstDay ? firstDay.name.toLowerCase() : 'dit weekend', firstZone ? zoneInfo[firstZone].title : 'Thialf', refLink);
+  const waHref = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
   const share = async () => {
-    const text = `Ik ga naar het ${event.name} in Thialf (${event.dates})! Ga je mee?`;
-    try { await navigator.clipboard.writeText(text); setCopied(true); } catch { setCopied(false); }
+    track('share', { method: 'clipboard', content_type: 'vriendenlink', item_id: o.id });
+    try { await navigator.clipboard.writeText(shareText); setCopied(true); } catch { setCopied(false); }
   };
 
   const ics = 'data:text/calendar;charset=utf-8,' + encodeURIComponent(['BEGIN:VCALENDAR', 'VERSION:2.0', 'BEGIN:VEVENT', `DTSTART;VALUE=DATE:${event.calStart}`, `DTEND;VALUE=DATE:${event.calEnd}`, `SUMMARY:${event.name}`, 'LOCATION:Thialf, Heerenveen', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n'));
@@ -165,11 +173,16 @@ function MockThanks() {
         <h2 className="display h-sm">Wat nu?</h2>
         <div className="next-list">
           <a href={ics} download="wckt-2026.ics" className="next"><Icon name="cal" /><span><b>Zet in je agenda</b><small>{firstDay ? `${firstDay.long} · ${firstDay.time}` : event.dates}</small></span></a>
-          <button type="button" className="next" onClick={share}><Icon name="share" /><span><b>{copied ? 'Bericht gekopieerd' : 'Ga je met vrienden?'}</b><small>{copied ? 'Plak het in je groepsapp.' : 'Kopieer een berichtje voor je groepsapp.'}</small></span></button>
+          <a href={waHref} target="_blank" rel="noreferrer" className="next wa" onClick={() => track('share', { method: 'whatsapp', content_type: 'vriendenlink', item_id: o.id })}><Icon name="wa" /><span><b>Neem iemand mee</b><small>Stuur je vriendenlink via WhatsApp: zij kiezen dezelfde dag en plek, dan staan jullie samen.</small></span></a>
+          <button type="button" className="next" onClick={share}><Icon name="share" /><span><b>{copied ? 'Link gekopieerd' : 'Of kopieer de link'}</b><small>{copied ? 'Plak hem in je groepsapp.' : 'Voor Signal, mail of je groepsapp.'}</small></span></button>
           <a href={APP_URL} target="_blank" rel="noreferrer" className="next"><Icon name="pin" /><span><b>Open de schaatsapp</b><small>Programma, favoriete schaatsers en route op de dag zelf.</small></span></a>
         </div>
         <p className="note"><Icon name="info" size={15} /> {event.doorsNote}{wayfind ? ` In Thialf volg je de borden "${wayfind}".` : ''}</p>
       </section>
+
+      <ProfileAsk order={o} />
+
+      <MailTimeline order={o} day={firstDay ?? days[0]} pp={tickets.some((l) => l.item.day === 'pp')} />
 
       <section className="again">
         <TrackRing className="ring" />
@@ -183,3 +196,82 @@ function MockThanks() {
     </main>
   );
 }
+
+/**
+ * Ná de koop, optioneel: de vragen die eerst verplicht in de checkout stonden (geboortedatum, geslacht, postcode).
+ * Nu met reden, 20 seconden, en direct iets terug (personalisatie van de mails hieronder). Gaat naar Brevo-attributen.
+ */
+function ProfileAsk({ order: o }: { order: Order }) {
+  const [p, setP] = useState<Profile>(() => getProfile() ?? {});
+  const [done, setDone] = useState(() => Boolean(getProfile()));
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    saveProfile(p);
+    track('profile_completed', { fields: Object.keys(p).filter((k) => p[k as keyof Profile]) });
+    setDone(true);
+  };
+  const seg = <K extends keyof Profile>(k: K, opts: [Profile[K] & string, string][]) => (
+    <div className="seg" role="radiogroup">
+      {opts.map(([v, l]) => <button key={v} type="button" role="radio" aria-checked={p[k] === v} className={p[k] === v ? 'on' : ''} onClick={() => setP({ ...p, [k]: v })}>{l}</button>)}
+    </div>
+  );
+  if (done) {
+    const tip = p.visits === 'eerste' ? 'Eerste keer in Thialf? Dan krijg je een week vooraf een korte "zo werkt een schaatsdag"-mail.'
+      : p.with === 'gezin' ? 'Met het gezin? Je krijgt vooraf de kinder- en pauzetips van Thialf.'
+      : p.visits === 'vaak' ? 'Vaste gast: jij hoort als eerste wanneer de verkoop voor het volgende toernooi opent.'
+      : 'Je mails hieronder zijn hierop afgestemd.';
+    return <p className="note ok"><Icon name="check" size={15} /> Dank je, {o.firstName}. {tip}</p>;
+  }
+  return (
+    <form className="profile" onSubmit={submit}>
+      <h2 className="display h-sm">Help je ons 20 seconden?</h2>
+      <p className="small muted">Optioneel. Hiermee sturen we je alleen wat voor jou klopt. We delen dit niet en je kunt het altijd laten verwijderen. [privacyverklaring linken]</p>
+      <div className="lbl">Hoe vaak kom je naar Thialf?</div>
+      {seg('visits', [['eerste', 'Eerste keer'], ['soms', 'Af en toe'], ['vaak', 'Elk toernooi']])}
+      <div className="lbl">Met wie kom je?</div>
+      {seg('with', [['alleen', 'Alleen'], ['partner', 'Met z\'n tweeën'], ['gezin', 'Gezin'], ['vrienden', 'Vrienden']])}
+      <div className="grid-2">
+        <label>Geboortejaar <i className="opt">optioneel</i><input inputMode="numeric" maxLength={4} placeholder="1990" value={p.birthYear ?? ''} onChange={(e) => setP({ ...p, birthYear: e.target.value.replace(/\D/g, '') })} /></label>
+        <label>Postcode (cijfers) <i className="opt">optioneel</i><input inputMode="numeric" maxLength={4} placeholder="8443" value={p.zip4 ?? ''} onChange={(e) => setP({ ...p, zip4: e.target.value.replace(/\D/g, '') })} /></label>
+      </div>
+      <div className="lbl">Geslacht <i className="opt">optioneel</i></div>
+      {seg('gender', [['m', 'Man'], ['v', 'Vrouw'], ['x', 'Anders']])}
+      <button type="submit" className="btn btn-secondary sm" disabled={!p.visits && !p.with && !p.birthYear && !p.zip4 && !p.gender}>Opslaan</button>
+    </form>
+  );
+}
+
+/** Simulatie van de Brevo-reeks ná de koop: wat je wanneer krijgt, met de mail zelf als voorbeeld. Zie BREVO.md. */
+function MailTimeline({ order: o, day, pp }: { order: Order; day: Day; pp: boolean }) {
+  const [open, setOpen] = useState<number | null>(null);
+  const prof = getProfile();
+  const zone = (o.lines.find((l) => l.kind === 'ticket')?.item as { zone?: Zone } | undefined)?.zone;
+  const zi = zone ? zoneInfo[zone] : null;
+  const eventDate = new Date(2026, 9, { vr: 30, za: 31, zo: 32 }[day.key]);
+  const fmt = (offsetDays: number) => new Date(eventDate.getTime() + offsetDays * 864e5).toLocaleDateString('nl-NL', { weekday: 'short', day: 'numeric', month: 'short' });
+  const single = !pp && new Set(o.lines.filter((l) => l.kind === 'ticket').map((l) => l.item.day)).size === 1;
+  const mails = [
+    { when: 'Nu', t: 'Je e-tickets + wat je kunt verwachten', subject: `Je tickets voor ${day.name.toLowerCase()} ${day.date} · ${event.short}`, pre: 'E-tickets in de bijlage. Deuren 1,5 uur voor de start.', body: <><p>Hoi {o.firstName},</p><p>Je staat {day.name.toLowerCase()} in de <b>{zi?.title}</b>. Je e-tickets zitten in de bijlage; op je telefoon tonen is genoeg.</p><p><b>Wat je kunt verwachten:</b> {day.teaser}</p>{prof?.visits === 'eerste' && <p>Eerste keer in Thialf? Een week vooraf sturen we je hoe een schaatsdag werkt: waar je staat, wanneer je het beste komt, wat je meeneemt.</p>}</> },
+    { when: fmt(-7), t: 'Programma, parkeren' + (single ? ' en de rest van het weekend' : ''), subject: `Nog een week: het programma van ${day.name.toLowerCase()}`, pre: 'Starttijden, parkeertip en wie er rijden.', body: <><p>Hoi {o.firstName},</p><p>Nog zeven nachtjes. {day.name} rijden ze: {day.races.join(', ')}.</p><p><b>Parkeren:</b> [P5/P6: welk terrein ligt het dichtst bij de ingang?] Een parkeerticket kost 10,- en je kunt hem nog toevoegen.</p>{single && <p><b>Blijf je het hele weekend?</b> Een passe-partout voor de {zi?.title} is 55,- in plaats van 75,- los. Je {day.name.toLowerCase()}ticket verrekenen we. [upsell alleen zolang de passe-partout verkrijgbaar is]</p>}</> },
+    { when: fmt(-1), t: 'Morgen: route, borden en tijden', subject: `Morgen in Thialf: zo kom je op je plek`, pre: `Volg de borden "${zi?.title ?? 'Thialf'}". Deuren open om ${openAt(day.time)}.`, body: <><p>Hoi {o.firstName},</p><p>Morgen is het zover. Deuren open om <b>{openAt(day.time)}</b>, eerste start {day.time.split(' – ')[0]}.</p><p>In Thialf volg je de borden <b>"{zi?.title}"</b>; dat is dezelfde naam als op je ticket.</p>{prof?.with === 'gezin' && <p><b>Met de kinderen:</b> [kindertips Thialf: gehoorbescherming in de bochten, pauzemoment, kinderactiviteit]</p>}<p>Open de schaatsapp voor live uitslagen en het programma op je telefoon.</p></> },
+    { when: fmt(+1), t: 'Bedankt + als eerste bij het volgende toernooi', subject: 'Dat was het WCKT. Tot het volgende toernooi?', pre: 'Jouw voorrang: 48 uur eerder tickets voor het volgende toernooi in Thialf.', body: <><p>Hoi {o.firstName},</p><p>Bedankt dat je erbij was in de {zi?.title}. [korte terugblik: uitslagen van {day.name.toLowerCase()}]</p><p><b>Als eerste erbij:</b> bezoekers van het WCKT kunnen 48 uur vóór de publieke start tickets kopen voor [volgend toernooi]. Je link staat hieronder; delen hoeft niet, je plek is zeker.</p>{prof?.visits === 'vaak' && <p>Als vaste gast: wil je een seizoenskaart-aanbod ontvangen zodra dat er is? [optie]</p>}</> },
+  ];
+  return (
+    <section className="section">
+      <h2 className="display h-sm">Dit hoor je nog van ons</h2>
+      <p className="small muted">Vier mails, meer niet. Elke mail is afgestemd op je dag, je plek{prof ? ' en wat je ons net vertelde' : ''}. Tik om een voorbeeld te zien.</p>
+      <ol className="timeline">
+        {mails.map((m, i) => (
+          <li key={m.t}><button type="button" onClick={() => { setOpen(i); track('mail_preview', { mail: i + 1 }); }}><span className="tl-when">{m.when}</span><span className="tl-t">{m.t}</span><Icon name="mail" size={16} /></button></li>
+        ))}
+      </ol>
+      {open !== null && (
+        <Sheet title={`Mail ${open + 1} van 4`} eyebrow={`Voorbeeld · ${mails[open].when}`} onClose={() => setOpen(null)}>
+          <MailPreview subject={mails[open].subject} preheader={mails[open].pre}>{mails[open].body}</MailPreview>
+          <p className="small muted">Verstuurd door Brevo op basis van je bestelling (dag, vak, aantal) en je antwoorden hierboven. Afmelden kan in elke mail; de ticketmail krijg je altijd.</p>
+        </Sheet>
+      )}
+    </section>
+  );
+}
+const openAt = (time: string) => { const [h, m] = time.split(' – ')[0].split(':').map(Number); const d = new Date(0, 0, 0, h, m - 90); return `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; };

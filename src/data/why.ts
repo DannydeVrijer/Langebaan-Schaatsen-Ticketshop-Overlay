@@ -11,6 +11,12 @@ export const why: Record<string, { title: string; items: Why[] }> = {
     title: 'Tickets kiezen (startpagina)',
     items: [
       { t: 'Startbeeld in de stijl van de aankleding van Thialf', s: 'Blauwe duotoon-foto in de witte baanring en de regel "Beleef de magie van schaatsen": hetzelfde beeld als de abri\'s, entreedoeken en trussen in Thialf. Wie de shop ziet, herkent later het stadion, en andersom.', bron: 'Aankleding Thialf (TEN Content Agency, Frame.io) · INF – consistentie' },
+      { t: 'Balk "Officiële ticketverkoop · KNSB & House of Sports"', s: 'Boven elk scherm. Neemt de vraag "is dit wel de echte shop?" weg, zodat niemand eerst elders gaat checken. Zeker belangrijk nu de shop niet meer op tickets.schaatsen.nl draait.', bron: 'INF – autoriteit · OI – onzekerheid wegnemen' },
+      { t: 'Elke dag één regel: wat maak je mee', s: '"Openingsavond · de 5000 m", "Sprintmiddag", "Slotdag · massastart en 10 km". De tegels zijn niet meer inwisselbaar; je kiest bewust in plaats van te gokken.', bron: 'OI – onderscheidende opties · DCS – hook per aanbod' },
+      { t: 'Bekende rijders per dag', s: 'Zodra de deelnemerslijst er is: "Op het ijs: …". Namen geven een reden om juist déze dag te kiezen. Tot die tijd placeholders tussen [ ].', bron: 'INF – sympathie/autoriteit · ES – attractive character' },
+      { t: 'Social proof per vak', s: 'In de uitklap: aantal fans vorig toernooi en een bezoekersquote van magievanschaatsen.nl. Alleen echte cijfers uit Paylogic; placeholders [ ] tot ze binnen zijn. Onderaan een fan in plaats van een schaatser: bezoekers geloven bezoekers.', bron: 'INF – sociale bewijskracht · R1 – nooit verzonnen bewijs' },
+      { t: 'Uitverkocht is geen doodlopende weg', s: 'Tik op een uitverkocht vak: eerst de dagen waarop dit vak nog wél kan, dan de wachtlijst (naam + e-mail). De inschrijving gaat naar een Brevo-lijst per dag/vak; zodra Paylogic weer voorraad meldt, krijgt de wachtlijst als eerste bericht.', bron: 'OI – alternatief bieden · INF – schaarste met uitweg' },
+      { t: 'Vriendenlink herkennen', s: 'Komt iemand via de WhatsApp-link van een koper (?ref=…&vak=…), dan staat het juiste vak al open en zegt de shop: "kies dezelfde dag en plek, dan staan jullie samen". De aankoop wordt gemeten op de ref-code.', bron: 'INF – unity · TOR – community' },
       { t: 'Stap 1: eerst je dag kiezen', s: 'Zoals in de huidige shop begin je met de dag. Geen dag voorgeselecteerd: elke dag als duidelijke keuze met tijden en vanaf-prijs. Daarna pas de plekken.', bron: 'INF – kleine eerste stap · OI – keuzehulp' },
       { t: 'Direct tickets, geen programma voorop', s: 'Zoals een productpagina bij bol.com: je ziet meteen wat je kunt kopen en wat het kost. Programma, plattegrond en vragen staan achter een knop.', bron: 'bol.com – product en prijs eerst · DCS – één doel per pagina' },
       { t: 'Rust: één keer zeggen, niet overal', s: '"Inclusief servicekosten" en "kinderen t/m 5 gratis" staan één keer bovenaan in plaats van bij elke regel. Zekerheden (e-ticket, veilig betalen) staan rustig onder de lijst en in het mandje.', bron: 'bol.com – belofte herhalen · OI – afleiding verwijderen' },
@@ -45,6 +51,8 @@ export const why: Record<string, { title: string; items: Why[] }> = {
   checkout: {
     title: 'Gegevens & betalen',
     items: [
+      { t: 'E-mail als eerste veld: mandje bewaard', s: 'Zodra het e-mailadres klopt, bewaren we mandje + adres ("Mandje bewaard"). Haakt iemand af, dan kan Brevo na een uur één eerlijke mail sturen: "je mandje staat nog klaar", zonder korting. Bij terugkomst herkent de startpagina het mandje.', bron: 'OI – verlaten winkelwagen · R1 – één herinnering, geen druk' },
+      { t: 'Alleen wat de betaling nodig heeft', s: 'Naam, e-mail en land. Geboortedatum, geslacht en adres alleen als de gekozen betaalmethode erom vraagt (PayPal wel, iDEAL niet). De vragen "om bezoekers beter te leren kennen" staan nu optioneel op de bedankpagina.', bron: 'OI – verwachte inspanning · AVG – dataminimalisatie' },
       { t: 'Velden gegroepeerd, met reden', s: 'Nu: 13 velden onder elkaar, incl. landenlijst van 250 opties. Hier in blokken, NL/BE/DE bovenaan en per vraag waarom we het vragen.', bron: 'INF – reason why · OI – verwachte inspanning' },
       { t: 'Bescherming: kiezen, niet vooraf aangevinkt', s: 'Ja/Nee als gelijke opties. Nooit voor de koper aangevinkt.', bron: 'DCS – order bump · EU-consumentenrecht (algemeen)' },
       { t: 'Opt-ins los, uit, met waardebelofte', s: 'Per vinkje wat je krijgt. Nooit voorwaarde voor de aankoop.', bron: 'R1 §2.5 · AN – AVG' },
@@ -61,7 +69,9 @@ export const why: Record<string, { title: string; items: Why[] }> = {
       { t: 'Eén vervolgaanbod, met even zichtbare "nee"', s: 'Parkeren of passe-partout ná de aankoop, nooit ervoor.', bron: 'DCS – upsell na aankoop' },
       { t: 'Bewegwijzering met dezelfde namen', s: 'De borden in Thialf zeggen "Ireen Wüst bocht", "Tribune West": precies wat op je ticket en in de shop staat. De bedankpagina zegt welk bord je volgt.', bron: 'Aankleding Thialf – abri bewegwijzering · OI – verwachte inspanning verlagen' },
       { t: '"Zien we jou bij het volgende toernooi?"', s: 'Dezelfde vraag als op de QR-abri bij de uitgang, nu op de bedankpagina met link naar de schaatskalender. Tot ziens!', bron: 'Aankleding Thialf – QR-abri · DCS – volgende stap in de value ladder' },
-      { t: 'Delen met vrienden', s: 'Van koper naar ambassadeur: "Ga je met vrienden? Stuur ze de link."', bron: 'TOR – community · INF – unity' },
+      { t: 'Neem iemand mee via WhatsApp', s: 'Vriendenlink met dag, vak en ref-code: wie erop tikt, ziet dezelfde plek al openstaan. Geen korting nodig; samen gaan is de beloning. De ref-code maakt meetbaar hoeveel tickets via vrienden komen.', bron: 'TOR – community · INF – unity · DCS – referral zonder incentive' },
+      { t: '"Help je ons 20 seconden?" ná de koop', s: 'De vragen die eerst verplicht in de checkout stonden, nu optioneel met reden en direct iets terug: de mails hieronder passen zich aan (eerste keer, gezin, vaste gast). Gaat naar Brevo-attributen.', bron: 'INF – commitment na de koop · OI – reciprociteit' },
+      { t: 'Vier mails, zichtbaar vooraf', s: 'De koper ziet wat hij wanneer krijgt (nu, −7 dagen, −1 dag, +1 dag) en kan elke mail alvast lezen. Transparantie verlaagt afmeldingen; de reeks doet de upsell (passe-partout) en de voorverkoop van het volgende toernooi.', bron: 'DCS – follow-up funnel · R1 – verwachting managen' },
     ],
   },
 };

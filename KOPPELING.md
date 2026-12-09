@@ -69,7 +69,9 @@ Producten worden gekoppeld via `productMeta` (vaste tabel) óf automatisch uit d
 - Postcode-opzoeken: live vraagt de shop straat en plaats gewoon zelf (de bol.com-simulatie staat uit).
 - Opt-ins: Paylogic kent één `opt_in`-vinkje; de WhatsApp- en HoS-vinkjes moeten naar jullie eigen CRM.
 - Annuleringsbescherming (XCover) zit niet in de Shopping API; vraag Paylogic of dit via de API kan.
-- Tracking (GA4/Meta) op `status: completed`.
+- Tracking: `track('purchase', …)` aanroepen in `LiveThanks` zodra `status: completed` (events staan klaar in `src/track.ts`, zie TRACKING.md).
+- Brevo: `cart_saved`, `order_completed`, wachtlijst en profiel-attributen vanuit de BFF doorzetten (zie BREVO.md). In de demo staat dit in localStorage (`src/crm.ts`).
+- Wachtlijst-trigger: storefront pollen op `is_sold_out` → Brevo-automation starten.
 
 ### Lokaal testen zonder Paylogic
 

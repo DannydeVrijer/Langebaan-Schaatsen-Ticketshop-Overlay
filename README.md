@@ -22,6 +22,12 @@ Producten, prijzen en programma komen uit de huidige shop (5 okt 2026). Beschikb
 
 v1 (API-prototype met plattegrond-eerst en BFF-schets) staat in de git-geschiedenis; [ARCHITECTUUR.md](ARCHITECTUUR.md) en `server/bff.mjs` blijven geldig voor een echte koppeling.
 
+## v2.3 – meten en de tijd ná de koop
+
+- Meetpunten (GA4 e-commerce via dataLayer) zichtbaar in de demo → `TRACKING.md`
+- E-mail vooraan in de checkout, mandje bewaard, herkend bij terugkomst; wachtlijst bij uitverkocht; profielvragen en vier voorbeeldmails op de bedankpagina → `BREVO.md`
+- WhatsApp-vriendenlink met ref-code; balk "Officiële ticketverkoop"; dag-oneliners; social proof per vak
+
 ## Lokaal draaien
 
 ```bash
