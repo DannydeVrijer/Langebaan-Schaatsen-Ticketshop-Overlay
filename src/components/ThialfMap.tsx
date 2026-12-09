@@ -47,13 +47,13 @@ export function ThialfMap({ selected = null, available, onSelect, compact, label
 
       {/* bochten */}
       <g className={cls('zuid')} onClick={act('zuid')} {...a11y('zuid', 'Sven Kramer bocht, staanplaats Zuid')}>
-        <path d={band(129, 103, 48, 66, 92, 156)} />
-        <path d={band(129, 103, 48, 66, 194, 270)} />
-        {!compact && <text x="72" y="74" textAnchor="middle" dominantBaseline="middle" transform="rotate(-90 72 74)">SVEN KRAMER</text>}
+        <path d={band(129, 103, 48, 66, 92, 270)} />
+        {!compact && <text x="72" y="96" textAnchor="middle" dominantBaseline="middle" transform="rotate(-90 72 96)">SVEN KRAMER</text>}
       </g>
+      {/* mindervaliden: eigen plek vóór de Sven Kramer bocht, aan de baan (linksonder), zoals op de plattegrond van Thialf */}
       <g className={cls('mv')} onClick={act('mv')} {...a11y('mv', 'Mindervaliden tribune')}>
-        <path d={band(129, 103, 48, 66, 158, 192)} />
-        <text x="72" y="115" textAnchor="middle" dominantBaseline="middle" className="t-ico">♿</text>
+        <circle cx="90" cy="124" r={compact ? 7 : 10} className="mv-spot" />
+        <text x="90" y="124.5" textAnchor="middle" dominantBaseline="middle" className="t-ico">♿</text>
       </g>
       <g className={cls('noord')} onClick={act('noord')} {...a11y('noord', 'Ireen Wüst bocht, staanplaats Noord')}>
         <path d={band(231, 103, 48, 66, -90, 90)} />

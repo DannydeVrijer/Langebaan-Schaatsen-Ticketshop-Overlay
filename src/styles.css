@@ -432,15 +432,16 @@ details.faq summary { font-size: 15px; }
 .thialf .lane { fill: none; stroke: rgba(168,207,253,.75); stroke-width: 3; }
 .thialf .lane.inner { stroke-width: 1.5; opacity: .6; }
 .thialf .t-finish { fill: rgba(233,242,255,.7); font: 700 8px var(--font-body); letter-spacing: .16em; }
-.thialf .zone path, .thialf .zone rect { fill: rgba(168,207,253,.2); stroke: rgba(168,207,253,.6); stroke-width: 1.2; transition: fill .15s; }
+.thialf .zone path, .thialf .zone rect, .thialf .zone circle { fill: rgba(168,207,253,.2); stroke: rgba(168,207,253,.6); stroke-width: 1.2; transition: fill .15s; }
 .thialf .zone text { fill: var(--white); font: 800 10px var(--font-display); letter-spacing: .1em; pointer-events: none; }
 .thialf .zone .t-small { font-size: 8px; }
 .thialf .zone .t-ico { font: 12px var(--font-body); }
+.thialf .mv-spot { fill: var(--ink-900); }
 .thialf .zone.tap { cursor: pointer; outline: none; }
-.thialf .zone.tap:focus-visible path, .thialf .zone.tap:focus-visible rect { stroke: var(--white); stroke-width: 3; }
-.thialf .zone.on path, .thialf .zone.on rect { fill: var(--white); stroke: var(--white); }
+.thialf .zone.tap:focus-visible path, .thialf .zone.tap:focus-visible rect, .thialf .zone.tap:focus-visible circle { stroke: var(--white); stroke-width: 3; }
+.thialf .zone.on path, .thialf .zone.on rect, .thialf .zone.on circle { fill: var(--white); stroke: var(--white); }
 .thialf .zone.on text { fill: var(--ink-900); }
-.thialf .zone.off path, .thialf .zone.off rect, .thialf .zone.none path, .thialf .zone.none rect { fill: rgba(255,255,255,.03); stroke: rgba(255,255,255,.25); stroke-dasharray: 3 3; }
+.thialf .zone.off path, .thialf .zone.off rect, .thialf .zone.none path, .thialf .zone.none rect, .thialf .zone.off circle, .thialf .zone.none circle { fill: rgba(255,255,255,.03); stroke: rgba(255,255,255,.25); stroke-dasharray: 3 3; }
 .thialf .zone.off text, .thialf .zone.none text { fill: var(--text-faint); }
 .thialf.compact .zone path, .thialf.compact .zone rect { fill: rgba(168,207,253,.12); stroke: rgba(168,207,253,.35); stroke-dasharray: none; }
 .thialf.compact .zone.on path, .thialf.compact .zone.on rect { fill: var(--white); stroke: var(--white); }
