@@ -417,7 +417,7 @@ function Avail({ day }: { day: DayKey }) {
   const { products } = useCatalog();
   const ps = products.filter((p) => p.day === day);
   if (!ps.length) return null;
-  const types: [string, Zone[]][] = [['Staan', ['noord', 'zuid']], ['Zitten', ['west', 'oost']], ['VIP', ['vip']], ['MIVA', ['mv']]];
+  const types: [string, Zone[]][] = [['Staan', ['noord', 'zuid']], ['Zitten', ['west', 'oost']], ['VIP', ['vip']], ['Mindervalide', ['mv']]];
   return (
     <span className="avail" aria-label="Beschikbaarheid per type plek">
       {types.map(([l, zs]) => {

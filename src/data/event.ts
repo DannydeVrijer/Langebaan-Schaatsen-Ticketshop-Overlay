@@ -57,7 +57,7 @@ export const days: Day[] = [
     teaser: 'Slotdag met 8 onderdelen, van de 10 km tot de massastart.',
     tagline: 'Slotdag · massastart en 10 km',
     riders: ['[Rijder 1]', '[Rijdster 2]'],
-    recommended: 'Aanrader · 8 onderdelen, de ontknoping',
+    recommended: 'Aanrader · de ontknoping',
     timeline: [['10:30', 'Thialf open'], ['12:00', 'Eerste start: 1500 m vrouwen'], ['±15:30', 'Massastarts: de ontknoping'], ['16:01', 'Einde, huldiging']] },
 ];
 

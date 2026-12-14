@@ -786,7 +786,7 @@ details.faq summary { min-height: 44px; align-items: center; }
 .app.wide .ev-head h1 { font-size: 44px; }
 .app.wide .ev-meta { font-size: 16px; }
 .app.wide .pick-h { font-size: 28px; margin: 36px 0 16px; }
-.app.wide .pick-list { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.app.wide .pick-list { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; padding-top: 12px; }
 .app.wide .pick { flex-direction: column; align-items: flex-start; gap: 14px; min-height: 220px; padding: 22px; transition: border-color .15s, background .15s; }
 .app.wide .pick:hover { border-color: var(--white); background: var(--glass-2); }
 .app.wide .pick .zrow-price { text-align: left; margin-top: auto; font-size: 22px; }
@@ -917,8 +917,11 @@ body.wide .grab { display: none; }
 .demo-toggle select { background: var(--glass-2); color: var(--white); border: 1px solid var(--line-strong); border-radius: 8px; padding: 4px 8px; font-size: 13px; }
 
 /* ---------- v2.5: punten uit de twee andere prototypes (teamsessie) ---------- */
-.pick.rec { border-color: var(--ice-300); box-shadow: 0 0 0 1px var(--ice-300) inset; position: relative; }
-.rec-lbl { position: absolute; top: -9px; left: 14px; padding: 2px 8px; border-radius: 999px; background: var(--ice-300); color: var(--ink-900); font: 800 10.5px var(--font-display); letter-spacing: .06em; text-transform: uppercase; }
+.pick.rec { border-color: var(--white); box-shadow: 0 0 0 1.5px var(--white) inset, 0 8px 28px rgba(168,207,253,.18); position: relative; margin-top: 14px; padding-top: 22px; }
+.rec-lbl { position: absolute; top: -14px; left: 12px; white-space: nowrap; max-width: calc(100% - 24px); overflow: hidden; text-overflow: ellipsis; display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; background: var(--white); color: var(--ink-900); font: 800 13px var(--font-display); letter-spacing: .05em; text-transform: uppercase; box-shadow: 0 4px 14px rgba(0,0,0,.35); }
+.rec-lbl::before { content: '★'; font-size: 12px; }
+.app.wide .pick.rec { margin-top: 0; padding-top: 26px; }
+.app.wide .rec-lbl { font-size: 13px; white-space: nowrap; top: -16px; }
 .avail { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
 .av { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--text-muted); font-style: normal; }
 .av b { width: 8px; height: 8px; border-radius: 50%; background: var(--success); }
