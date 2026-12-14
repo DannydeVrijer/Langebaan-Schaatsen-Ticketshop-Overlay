@@ -113,3 +113,29 @@ Open vragen uit de sessie en waar ze staan:
 - Eén shop voor meerdere events in één bestelling → vraag aan Paylogic (capaciteit, zitplaatsindeling, geldstromen).
 - Retargeting en cookietoestemming → TRACKING.md; na te vragen bij Jesse en Thijme.
 - Nulmeting huidige shop en verdeling mobiel/desktop → vastleggen vóór de A/B-tests (Fleur).
+
+## v2.5 – de beste onderdelen van de twee andere prototypes (14 dec 2026)
+
+Uit "Prototype ideale ticketshop · NK Allround & Sprint" (A) en het rapport "De nieuwe ticketshop" (B), gefilterd op wat ook in de notulen van de teamsessie stond en nog niet in deze shop zat:
+
+| Onderdeel | Uit | In de shop |
+|---|---|---|
+| Prijs en beschikbaarheid vóór de klik | A | Per dagtegel bolletjes Staan / Zitten / VIP / MIVA: groen = te koop, oranje = beperkt, doorgestreept = uitverkocht (`Avail`) |
+| Eén aanrader, de rest rustig | A | Zondag heeft een rand en het label "Aanrader · 8 onderdelen, de ontknoping" (`days[].recommended`); de andere tegels blijven rustig |
+| Alleen wat te koop is bovenaan | A | Uitverkochte vakken zakken naar een eigen groep "Uitverkocht op deze dag" onderaan, met wachtlijst/alternatief |
+| "Meest gekozen"-label | A | `zoneInfo[].popular`; nu placeholder `[Meest gekozen]` op de Ireen Wüst bocht tot Paylogic het bevestigt |
+| Mis de ontknoping niet (upgrade naar passe-partout) | A, B | In het mandje: één losse dag in het mandje → "Maak er een passe-partout van: + 30,- p.p." met één tik (echte bedragen uit de catalogus) |
+| Parkeren als vinkje, geen verplichte stap | A, B | Vinkje met terreinkeuze in het mandje; de parkeerherinnering in stap 4 blijft als tweede kans |
+| iDEAL voorgeselecteerd, knop noemt methode | A | "Betaal 65,- met iDEAL"; Apple Pay toegevoegd aan de voorbeeldlijst [check Paylogic] |
+| Betaallogo's en afzender | A | Rij onder de betaalknop: iDEAL, Apple Pay, Visa, Mastercard, Bancontact · Betaling via Paylogic by Eventim |
+| NS-banner uit de kooproute | A | Reistip pas op de bedankpagina, bij "Zo ziet jouw dag eruit" |
+| "Zo ziet jouw dag eruit" | A | Tijdlijn per dag op de bedankpagina (`days[].timeline`): Thialf open, eerste start, slotrit, einde |
+| Cookiemelding klein en onderin | A | Dunne balk onderaan, schuift boven de actiebalk; keuze gaat naar Consent Mode. In het echt: aan Paylogic |
+| Sfeerloop bovenaan | A | `event.heroVideo` (stille loop) wordt getoond zodra er een bestand is; tot die tijd de foto |
+| Tickets in wallet | B | Knop "Bewaar in Apple Wallet of Google Wallet" [Paylogic: wallet-pass?] |
+| Groep en cadeau: ticket per persoon doorsturen | B | Knop bij meer dan één ticket [Paylogic-personalisatie] |
+| Data-verrijking: favoriete schaatser | B | Vraag "Voor wie kom je kijken?" in de optionele profielvragen |
+| Doorverkoop na aankoop: EK en NK Afstanden | B | "Tot ziens"-blok noemt de volgende toernooien (`event.nextEvents`) met 48 uur voorrang |
+| Klaar voor AI-assistenten | B | schema.org `SportsEvent` + `Offer` als JSON-LD in `index.html` |
+
+Bewust niet overgenomen: AI-assistent als verkoper (eerst de keuzehulp meten), dynamische prijzen, trein als product in het mandje (de notulen kozen voor geen uitgangen in de kooproute).

@@ -20,7 +20,8 @@ type F = {
   pay: string; protect: '' | 'ja' | 'nee';
   optHos: boolean; optWa: boolean; optKnsb: boolean;
 };
-const init: F = { first: '', last: '', email: '', phone: '', dd: '', mm: '', yyyy: '', gender: '', country: 'NL', zip: '', nr: '', street: '', city: '', pay: '', protect: '', optHos: false, optWa: false, optKnsb: false };
+// iDEAL staat voor Nederland al aangevinkt: een logische standaard scheelt een beslissing (voorbeeldmodus; live kiest de bezoeker uit de bill).
+const init: F = { first: '', last: '', email: '', phone: '', dd: '', mm: '', yyyy: '', gender: '', country: 'NL', zip: '', nr: '', street: '', city: '', pay: 'ideal', protect: '', optHos: false, optWa: false, optKnsb: false };
 const PROTECT = 2;
 
 export default function Checkout() {
@@ -293,8 +294,9 @@ export default function Checkout() {
         <p className="terms">Door op "Betaal" te tikken ga je akkoord met de algemene voorwaarden van de ticketpartner en House of Sports Events en bevestig je dat je 18 jaar of ouder bent. [links naar voorwaarden en privacybeleid]</p>
 
         <ActionBar note={apiErr ? <span className="ab-err" role="alert">{apiErr}</span> : <><Icon name="lock" size={14} /> Veilig betalen{chosen ? ` met ${chosen.name}` : ''}{live ? ' via Paylogic' : ''}</>}>
-          <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? 'Even geduld…' : <>Betaal <span className="num">{euro(total)}</span></>}</button>
+          <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? 'Even geduld…' : <>Betaal <span className="num">{euro(total)}</span>{chosen ? <small className="via"> met {chosen.name}</small> : null}</>}</button>
         </ActionBar>
+        <p className="paylogos" aria-label="Betaalmethodes en afzender"><span>iDEAL</span><span>Apple Pay</span><span>Visa</span><span>Mastercard</span><span>Bancontact</span><span className="by">Betaling via Paylogic by Eventim</span></p>
       </form>
     </main>
   );

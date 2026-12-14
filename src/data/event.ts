@@ -19,6 +19,9 @@ export const event = {
   calStart: '20261030', calEnd: '20261102',
   official: 'Officiële ticketverkoop · KNSB & House of Sports',
   thanksVideo: '' as string, // url van de bedankvideo (20 sec); leeg = placeholder. Open: wie spreekt hem in?
+  heroVideo: '' as string,   // optionele stille sfeerloop (volle tribune) boven de dagkeuze; leeg = foto
+  nextEvents: [{ name: 'EK Allround & Sprint', dates: '8 – 10 jan 2027', url: 'https://schaatsen.nl/tickets' }, { name: 'NK Afstanden', dates: '22 – 24 jan 2027', url: 'https://schaatsen.nl/tickets' }], // [data en links checken]
+  nsUrl: 'https://www.ns.nl/reisplanner#/?vertrek=&aankomst=Heerenveen', // reistip, pas ná de koop (geen uitgang in de kooproute)
   shareText: (dag: string, plek: string, link: string) => `Ik ga ${dag} naar het World Cup Kwalificatietoernooi in Thialf, ${plek}. Ga je mee? Via deze link kies je dezelfde dag en plek: ${link}`,
 };
 
@@ -32,6 +35,8 @@ export type Day = {
   teaser: string;    // voorpret (OI: anticiperend enthousiasme)
   tagline: string;   // één regel: wat maak je déze dag mee (maakt de tegels onderscheidend)
   riders: string[];  // bekende rijders zodra de deelnemerslijst er is; leeg = niet tonen
+  recommended?: string; // 'Aanrader'-label met reden: één dag krijgt een rand, de rest blijft rustig
+  timeline: [string, string][]; // zo ziet jouw dag eruit (bedankpagina): [tijd, wat]
 };
 
 export const days: Day[] = [
@@ -39,17 +44,21 @@ export const days: Day[] = [
     races: ['5000 m mannen', '1e 500 m mannen', '1500 m vrouwen', '2e 500 m mannen'],
     teaser: 'Avondsessie: de lange 5000 m en twee keer de sprint bij de mannen.',
     tagline: 'Openingsavond · de 5000 m',
-    riders: ['[Rijder 1]', '[Rijder 2]', '[Rijder 3]'] },
+    riders: ['[Rijder 1]', '[Rijder 2]', '[Rijder 3]'],
+    timeline: [['16:30', 'Thialf open'], ['18:00', 'Eerste start: 5000 m mannen'], ['±21:45', 'Slotrit: 500 m mannen, 2e run'], ['22:18', 'Einde, huldiging']] },
   { key: 'za', name: 'Zaterdag', date: '31 okt', long: 'Zaterdag 31 oktober', time: '14:00 – 17:38',
     races: ['3000 m vrouwen', '1e 500 m vrouwen', '1500 m mannen', '2e 500 m vrouwen'],
     teaser: 'Middag vol vrouwensprint en de 1500 m bij de mannen.',
     tagline: 'Sprintmiddag · 500 m vrouwen',
-    riders: ['[Rijdster 1]', '[Rijdster 2]', '[Rijder 3]'] },
+    riders: ['[Rijdster 1]', '[Rijdster 2]', '[Rijder 3]'],
+    timeline: [['12:30', 'Thialf open'], ['14:00', 'Eerste start: 500 m vrouwen'], ['±17:10', 'Slotrit: 500 m vrouwen, 2e run'], ['17:38', 'Einde, huldiging']] },
   { key: 'zo', name: 'Zondag', date: '1 nov', long: 'Zondag 1 november', time: '12:00 – 16:01',
     races: ['10.000 m mannen', '5000 m vrouwen', '1000 m vrouwen', '1000 m mannen', 'Massastart vrouwen', 'Massastart mannen', 'Ploegenachtervolging vrouwen', 'Ploegenachtervolging mannen'],
     teaser: 'Slotdag met 8 onderdelen, van de 10 km tot de massastart.',
     tagline: 'Slotdag · massastart en 10 km',
-    riders: ['[Rijder 1]', '[Rijdster 2]'] },
+    riders: ['[Rijder 1]', '[Rijdster 2]'],
+    recommended: 'Aanrader · 8 onderdelen, de ontknoping',
+    timeline: [['10:30', 'Thialf open'], ['12:00', 'Eerste start: 1500 m vrouwen'], ['±15:30', 'Massastarts: de ontknoping'], ['16:01', 'Einde, huldiging']] },
 ];
 
 /**
@@ -57,8 +66,8 @@ export const days: Day[] = [
  * en een bezoekersquote (magievanschaatsen.nl). Alleen tonen als het klopt; [ ] = nog aan te leveren.
  */
 /** view = foto/360°-beeld vanaf de plek (teamsessie: regelen via TEN/Ann, Wouter bij NK Allround). Leeg = placeholder tonen. */
-export const zoneInfo: Record<Zone, { title: string; place: string; group: Group; pitch: string; vakken?: string; tip?: string; short: string; proof?: string; quote?: keyof typeof quotes; view?: string }> = {
-  noord: { title: 'Ireen Wüst bocht', short: 'Staan in de bocht, waar het feest is', place: 'Staanplaats Noord', group: 'staan', pitch: 'Staan in de bocht, dicht op de schaatsers. Hier is het feest het luidst.', tip: 'Onze tip voor sfeer', proof: 'Vorig toernooi [2.100] fans op zaterdag · uitverkocht in [jaar]', quote: 'noord' },
+export const zoneInfo: Record<Zone, { title: string; place: string; group: Group; pitch: string; vakken?: string; tip?: string; short: string; proof?: string; quote?: keyof typeof quotes; view?: string; popular?: string }> = {
+  noord: { title: 'Ireen Wüst bocht', short: 'Staan in de bocht, waar het feest is', place: 'Staanplaats Noord', group: 'staan', pitch: 'Staan in de bocht, dicht op de schaatsers. Hier is het feest het luidst.', tip: 'Onze tip voor sfeer', popular: '[Meest gekozen]', proof: 'Vorig toernooi [2.100] fans op zaterdag · uitverkocht in [jaar]', quote: 'noord' },
   zuid: { title: 'Sven Kramer bocht', short: 'Staan in de bocht, op topsnelheid', place: 'Staanplaats Zuid', group: 'staan', pitch: 'Staan in de bocht waar de schaatsers met topsnelheid langs komen.', proof: 'Vorig toernooi [1.800] fans op zaterdag', quote: 'zuid' },
   west: { title: 'Tribune West', short: 'Zitplaats met overzicht over de baan', place: 'Zitplaats West', group: 'zitten', pitch: 'Vaste zitplaats aan het rechte eind, met overzicht over de hele baan.', vakken: 'Vak K – N', proof: '[x.xxx] zitplaatsen · vorig toernooi [xx]% bezet', quote: 'zitten' },
   oost: { title: 'Tribune Oost', short: 'Zitplaats aan de finishzijde', place: 'Zitplaats Oost', group: 'zitten', pitch: 'Zitplaats aan de finishzijde. Je ziet elke eindsprint recht voor je.', vakken: 'Vak A – E', tip: 'Onze tip: finish recht voor je', proof: 'Vorig toernooi als eerste uitverkocht [check]', quote: 'zitten' },
@@ -138,7 +147,8 @@ export const quotes: Record<string, { q: string; who: string }> = {
 };
 
 export const paymentMethods = [
-  { id: 'ideal', name: 'iDEAL' }, { id: 'mc', name: 'Mastercard' }, { id: 'visa', name: 'VISA' }, { id: 'paypal', name: 'PayPal' },
+  { id: 'ideal', name: 'iDEAL' }, { id: 'applepay', name: 'Apple Pay' }, { id: 'mc', name: 'Mastercard' }, { id: 'visa', name: 'VISA' }, { id: 'paypal', name: 'PayPal' },
+  // Apple Pay: [check of Paylogic dit aanbiedt]
 ];
 
 export const RESERVATION_MIN = 20;

@@ -1,4 +1,4 @@
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { why } from '../data/why';
@@ -200,6 +200,24 @@ export function ProtoFooter({ text = 'Fictief voorbeeld. Er wordt niets verkocht
       {demo && <TrackPanel />}
       {demo && <VariantSwitch />}
     </footer>
+  );
+}
+
+/**
+ * Cookiemelding: klein en onderin, niet over het aanbod heen (teamsessie/prototype A). De eerste blik moet op de
+ * dagkeuze vallen. Keuze gaat naar GTM Consent Mode (TRACKING.md). In het echt: aan Paylogic en de privacy-instellingen.
+ */
+export function CookieBar() {
+  const [state, setState] = useState<string | null>(() => { try { return localStorage.getItem('shop_consent'); } catch { return 'x'; } });
+  const { pathname } = useLocation();
+  const aboveAb = /winkelmand|gegevens|tickets|parkeren/.test(pathname);
+  if (state) return null;
+  const choose = (v: 'all' | 'functional') => { try { localStorage.setItem('shop_consent', v); } catch { /* privé-modus */ } window.dataLayer?.push({ event: 'consent_update', ad_storage: v === 'all' ? 'granted' : 'denied', analytics_storage: v === 'all' ? 'granted' : 'denied' }); setState(v); };
+  return (
+    <div className={`cookie ${aboveAb ? 'above-ab' : ''}`} role="region" aria-label="Cookies">
+      <span>Cookies: functioneel altijd; voor meten en advertenties vragen we je toestemming. <a href="#" className="inline-link" onClick={(e) => e.preventDefault()}>Meer info</a></span>
+      <span className="cookie-btns"><button type="button" onClick={() => choose('functional')}>Alleen functioneel</button><button type="button" className="on" onClick={() => choose('all')}>Accepteren</button></span>
+    </div>
   );
 }
 

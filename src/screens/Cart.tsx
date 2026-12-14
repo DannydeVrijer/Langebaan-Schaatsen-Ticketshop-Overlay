@@ -13,7 +13,7 @@ const order: DayKey[] = ['vr', 'za', 'zo', 'pp'];
 export default function Cart() {
   const shop = useShop();
   const nav = useNavigate();
-  const { ppCompare, live } = useCatalog();
+  const { ppCompare, live, products, parking } = useCatalog();
   // Live: Paylogic rekent het definitieve totaal (bill). Verschil met onze som → Paylogic is leidend.
   const [bill, setBill] = useState<{ total: number; fees: number } | null>(null);
   const [billErr, setBillErr] = useState<string | null>(null);
@@ -63,6 +63,27 @@ export default function Cart() {
   const low = (shop.remaining ?? 0) < 5 * 60_000;
   const saved = shop.lines.reduce((s, l) => s + (l.kind === 'ticket' && l.item.day === 'pp' ? (ppCompare(l.item.zone, l.item.audience)?.save ?? 0) * l.qty : 0), 0);
 
+  // "Mis de rest van het toernooi niet": één losse dag in het mandje en de passe-partout voor dat vak is er → upgrade met één tik (verliesaversie, maar met het echte bedrag).
+  const dayTickets = shop.lines.filter((l) => l.kind === 'ticket' && l.item.day !== 'pp');
+  const hasPp = shop.lines.some((l) => l.kind === 'ticket' && l.item.day === 'pp');
+  const upg = !hasPp && dayTickets.length === 1 ? (() => {
+    const l = dayTickets[0]; if (l.kind !== 'ticket') return null;
+    const pp = products.find((p) => p.day === 'pp' && p.zone === l.item.zone && p.audience === l.item.audience && !p.soldOut);
+    return pp ? { from: l, pp, extra: Math.round((pp.price - l.item.price) * 100) / 100 } : null;
+  })() : null;
+  const upgrade = () => { if (!upg) return; shop.setQty(upg.pp.id, upg.from.qty); shop.setQty(upg.from.item.id, 0); track('add_to_cart', { source: 'pp_upgrade', ecommerce: { currency: 'EUR', value: upg.extra * upg.from.qty, items: [itemOf({ kind: 'ticket', item: upg.pp, qty: upg.from.qty })] } }); };
+  // Parkeren als vinkje in het mandje (geen verplichte stap): terrein kiezen uit wat op de bezoekdag nog vrij is.
+  const visitDays = [...new Set(shop.lines.filter((l) => l.kind === 'ticket').flatMap((l) => (l.item.day === 'pp' ? ['vr', 'za', 'zo'] : [l.item.day])))];
+  const lots = parking.filter((p) => visitDays.includes(p.day) && !p.soldOut);
+  const parkLine = shop.lines.find((l) => l.kind === 'parking');
+  const [lot, setLot] = useState<string>('');
+  const lotId = lot || lots[0]?.id;
+  const toggleParking = (on: boolean) => {
+    if (!on) { if (parkLine) shop.setQty(parkLine.item.id, 0); return; }
+    const p = parking.find((x) => x.id === lotId); if (!p) return;
+    shop.setQty(p.id, 1); track('add_to_cart', { source: 'cart_checkbox', ecommerce: { currency: 'EUR', value: p.price, items: [itemOf({ kind: 'parking', item: p, qty: 1 })] } });
+  };
+
   const title = (l: Line) => (l.kind === 'ticket' ? zoneInfo[l.item.zone].title : `Parkeren ${l.item.lot}`);
   const sub = (l: Line) => (l.kind === 'ticket' ? audienceLabel[l.item.audience] : 'Per auto');
 
@@ -102,6 +123,22 @@ export default function Cart() {
           {k !== 'pp' && <Link to={`/tickets/${k}`} className="link-btn">+ Meer voor {dayOf(k)!.name.toLowerCase()}</Link>}
         </section>
       ))}
+
+      {upg && (
+        <aside className="upg">
+          <span className="eyebrow">Mis de rest van het toernooi niet</span>
+          <p><b>Maak er een passe-partout van: + {euro(upg.extra)} p.p.</b> Dan zie je alle drie de dagen in de {zoneInfo[upg.pp.zone].title}, inclusief de slotdag met de massastarts. Drie losse dagen zouden {euro(upg.from.item.price * 3 - upg.pp.price)} meer kosten.</p>
+          <button type="button" className="btn btn-secondary sm" onClick={upgrade}>Upgrade naar 3 dagen</button>
+        </aside>
+      )}
+
+      {lots.length > 0 && (
+        <label className="park-check">
+          <input type="checkbox" checked={!!parkLine} onChange={(e) => toggleParking(e.target.checked)} />
+          <span className="pc-txt"><b>Parkeerticket toevoegen · {euro(lots[0].price)} per auto</b><small>Reserveer vooraf; aan de deur is het vol of duurder. [check tarief]</small></span>
+          {!parkLine && <select aria-label="Parkeerterrein" value={lotId} onChange={(e) => setLot(e.target.value)} onClick={(e) => e.preventDefault()}>{lots.map((p) => <option key={p.id} value={p.id}>{p.lot} · {dayOf(p.day)!.name.toLowerCase()}</option>)}</select>}
+        </label>
+      )}
 
       <section className="totals-card">
         <div><span>{shop.lines.some((l) => l.kind === 'parking') ? 'Tickets en parkeren' : 'Tickets'}</span><span><Price v={total} /></span></div>

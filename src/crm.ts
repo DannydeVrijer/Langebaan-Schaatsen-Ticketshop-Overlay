@@ -23,6 +23,6 @@ export const getWaitlist = () => get<Waitlist[]>('shop_waitlist') ?? [];
 /** Naam van de Brevo-lijst waar de inschrijving in komt. */
 export const waitlistList = (day: DayKey, zone: Zone) => `wachtlijst-wckt-2026-${day}-${zone}`;
 
-export type Profile = { birthYear?: string; gender?: string; zip4?: string; visits?: 'eerste' | 'soms' | 'vaak'; with?: 'alleen' | 'partner' | 'gezin' | 'vrienden' };
+export type Profile = { birthYear?: string; gender?: string; zip4?: string; visits?: 'eerste' | 'soms' | 'vaak'; with?: 'alleen' | 'partner' | 'gezin' | 'vrienden'; favorite?: string };
 export const saveProfile = (p: Profile) => put('shop_profile', p);
 export const getProfile = () => get<Profile>('shop_profile');

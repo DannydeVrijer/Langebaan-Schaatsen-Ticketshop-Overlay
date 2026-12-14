@@ -10,6 +10,7 @@ import Checkout from './screens/Checkout';
 import Pay from './screens/Pay';
 import Thanks from './screens/Thanks';
 import { rememberReferrer, referrer, track } from './track';
+import { CookieBar } from './components/ui';
 
 function ScrollTop() {
   const { pathname, search } = useLocation();
@@ -54,6 +55,7 @@ export default function App() {
       <CatalogProvider>
       <ShopProvider>
         <ScrollTop />
+      <CookieBar />
         <Frame>
           <Routes>
             <Route path="/" element={<Day />} />

@@ -139,10 +139,10 @@ export default function Day() {
       <div className="day-grid">
       <div className="day-col">
       <div className="zone-list">
-        {groups.filter((g) => zones.some((z) => zoneInfo[z].group === g.key)).map((g) => (
-          <section key={g.key} aria-label={g.label}>
-            <h2 className="list-h">{g.label}</h2>
-            {zones.filter((z) => zoneInfo[z].group === g.key).map((z) => {
+        {[...groups.map((g) => ({ ...g, zs: zones.filter((z) => zoneInfo[z].group === g.key && !ofDay.filter((p) => p.zone === z).every((p) => p.soldOut)) })), { key: 'uitverkocht' as const, label: 'Uitverkocht op deze dag', hint: '', zs: zones.filter((z) => ofDay.filter((p) => p.zone === z).every((p) => p.soldOut)) }].filter((g) => g.zs.length).map((g) => (
+          <section key={g.key} aria-label={g.label} className={g.key === 'uitverkocht' ? 'out-group' : ''}>
+            <h2 className="list-h">{g.label}{g.key === 'uitverkocht' && <small> · tik voor alternatief of wachtlijst</small>}</h2>
+            {g.zs.map((z) => {
               const ps = ofDay.filter((p) => p.zone === z);
               const allOut = ps.every((p) => p.soldOut);
               const zi = zoneInfo[z];
@@ -153,7 +153,7 @@ export default function Day() {
                   <button type="button" className="zrow-head" aria-expanded={allOut ? undefined : isOpen} onClick={() => (allOut ? setWait(z) : setOpen(isOpen ? null : z))}>
                     <span className="zrow-map"><ThialfMap compact selected={z} label={`Ligging ${zi.title}`} /></span>
                     <span className="zrow-txt">
-                      <b>{zi.title}</b>
+                      <b>{zi.title}{zi.popular && !allOut && <em className="pop-lbl">{zi.popular}</em>}</b>
                       <small>{allOut ? 'Uitverkocht op deze dag' : zi.short}</small>
                     </span>
                     <span className="zrow-price">
@@ -341,6 +341,7 @@ function DayPicker() {
           <source media="(min-width: 900px)" srcSet={asset('img/hero-entree-wide.jpg')} />
           <img src={asset('img/hero-entree.jpg')} alt="Schaatser in de baanring, het beeld van de entree van Thialf" />
         </picture>
+        {event.heroVideo && <video className="ph-video" src={event.heroVideo} autoPlay muted loop playsInline aria-hidden />}
         <div className="ph-body">
           <span className="ph-tag display" aria-hidden>Beleef de magie <i>van schaatsen</i></span>
           <span className="eyebrow">{event.dates} · Thialf, Heerenveen</span>
@@ -361,9 +362,10 @@ function DayPicker() {
       <h2 className="pick-h">Welke dag kom je?</h2>
       <div className="pick-list">
         {days.map((x) => (
-          <Link key={x.key} to={`/tickets/${x.key}`} className="pick" onClick={() => track('select_item', { item_list_id: 'dagen', day: x.key })}>
+          <Link key={x.key} to={`/tickets/${x.key}`} className={`pick ${x.recommended ? 'rec' : ''}`} onClick={() => track('select_item', { item_list_id: 'dagen', day: x.key })}>
+            {x.recommended && <span className="rec-lbl">{x.recommended}</span>}
             <span className="pick-date"><b>{x.date.split(' ')[0]}</b><i>{x.date.split(' ')[1]}</i></span>
-            <span className="pick-txt"><b>{x.name}</b><small className="tag">{x.tagline}</small><small>{x.time} · {x.races.length} afstanden</small></span>
+            <span className="pick-txt"><b>{x.name}</b><small className="tag">{x.tagline}</small><small>{x.time} · {x.races.length} afstanden</small><Avail day={x.key} /></span>
             <span className="zrow-price">{minAdult(x.key) != null ? <><small>vanaf</small><Price v={minAdult(x.key)!} /></> : <small>uitverkocht</small>}</span>
             {count(x.key) > 0 && <i className="dot-n">{count(x.key)}</i>}
             <span className="chev" aria-hidden><Icon name="chev" size={18} /></span>
@@ -371,7 +373,7 @@ function DayPicker() {
         ))}
         <Link to="/tickets/pp" className="pick pp" onClick={() => track('select_item', { item_list_id: 'dagen', day: 'pp' })}>
           <span className="pick-date pp"><b>3</b><i>dagen</i></span>
-          <span className="pick-txt"><b>Alle 3 dagen</b><small className="tag">Het hele toernooi · alle 16 onderdelen</small><small>Passe-partout{ppSave ? ` · bespaar tot ${euro(ppSave.save)}` : ''}</small></span>
+          <span className="pick-txt"><b>Alle 3 dagen</b><small className="tag">Het hele toernooi · alle 16 onderdelen</small><small>Passe-partout{ppSave ? ` · bespaar tot ${euro(ppSave.save)}` : ''}</small><Avail day="pp" /></span>
           <span className="zrow-price">{minAdult('pp') != null ? <><small>vanaf</small><Price v={minAdult('pp')!} /></> : <small>uitverkocht</small>}</span>
           {count('pp') > 0 && <i className="dot-n">{count('pp')}</i>}
           <span className="chev" aria-hidden><Icon name="chev" size={18} /></span>
@@ -407,6 +409,24 @@ function DayPicker() {
         </Sheet>
       )}
     </main>
+  );
+}
+
+/** Beschikbaarheid vóór de klik: per type plek een bolletje (groen = te koop, oranje = beperkt, doorgestreept = uitverkocht). */
+function Avail({ day }: { day: DayKey }) {
+  const { products } = useCatalog();
+  const ps = products.filter((p) => p.day === day);
+  if (!ps.length) return null;
+  const types: [string, Zone[]][] = [['Staan', ['noord', 'zuid']], ['Zitten', ['west', 'oost']], ['VIP', ['vip']], ['MIVA', ['mv']]];
+  return (
+    <span className="avail" aria-label="Beschikbaarheid per type plek">
+      {types.map(([l, zs]) => {
+        const q = ps.filter((p) => zs.includes(p.zone));
+        if (!q.length) return null;
+        const st = q.every((p) => p.soldOut) ? 'out' : q.some((p) => p.limited) ? 'low' : 'ok';
+        return <i key={l} className={`av ${st}`}><b /> {l}</i>;
+      })}
+    </span>
   );
 }
 

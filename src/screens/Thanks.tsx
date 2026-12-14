@@ -184,6 +184,24 @@ function MockThanks() {
         <p className="note"><Icon name="info" size={15} /> {event.doorsNote}{wayfind ? ` In Thialf volg je de borden "${wayfind}".` : ''}</p>
       </section>
 
+      <section className="section">
+        <h2 className="display h-sm">Zo ziet jouw {firstDay ? firstDay.name.toLowerCase() : 'dag'} eruit</h2>
+        <ol className="daytl">
+          {(firstDay ?? days[0]).timeline.map(([t, w]) => <li key={t}><span className="tl-when">{t}</span><span>{w}</span></li>)}
+        </ol>
+        <p className="small muted">Tijden onder voorbehoud; de dag ervoor krijg je ze definitief per mail. Kom je met de trein? <a href={event.nsUrl} target="_blank" rel="noreferrer" className="inline-link" onClick={() => track('travel_link', { method: 'ns' })}>Plan je reis naar Heerenveen</a>; vanaf het station is het 20 minuten lopen of een pendelbus. [check]</p>
+      </section>
+
+      <section className="section">
+        <h2 className="display h-sm">Je tickets</h2>
+        <div className="next-list">
+          <button type="button" className="next" onClick={() => track('wallet_add', { wallet: 'auto' })}><Icon name="ticket" /><span><b>Bewaar in Apple Wallet of Google Wallet</b><small>Dan staat je ticket klaar op het vergrendelscherm. [Paylogic: wallet-pass beschikbaar?]</small></span></button>
+          {tickets.length > 0 && tickets.reduce((n, l) => n + l.qty, 0) > 1 && (
+            <button type="button" className="next" onClick={() => track('ticket_forward_open', {})}><Icon name="users" /><span><b>Stuur elk ticket naar de juiste persoon</b><small>Iedereen krijgt zijn eigen ticket in de mail of WhatsApp; handig bij groepen en cadeaus. [per-persoon doorsturen: Paylogic-personalisatie]</small></span></button>
+          )}
+        </div>
+      </section>
+
       <ProfileAsk order={o} />
 
       <MailTimeline order={o} day={firstDay ?? days[0]} pp={tickets.some((l) => l.item.day === 'pp')} />
@@ -191,7 +209,7 @@ function MockThanks() {
       <section className="again">
         <TrackRing className="ring" />
         <span className="display again-t">Tot ziens!</span>
-        <p><b>Zien we jou bij het volgende toernooi?</b> Alle schaatstoernooien in Thialf en de ticketverkoop staan op schaatsen.nl/tickets.</p>
+        <p><b>Zien we jou bij het volgende toernooi?</b> {event.nextEvents.map((n) => `${n.name} (${n.dates})`).join(' en ')} staan al in de verkoop; als bezoeker van dit toernooi hoor je het 48 uur eerder als er iets opent.</p>
         <a href="https://schaatsen.nl/tickets" target="_blank" rel="noreferrer" className="btn btn-secondary sm">Bekijk de schaatskalender</a>
       </section>
 
@@ -238,9 +256,10 @@ function ProfileAsk({ order: o }: { order: Order }) {
         <label>Geboortejaar <i className="opt">optioneel</i><input inputMode="numeric" maxLength={4} placeholder="1990" value={p.birthYear ?? ''} onChange={(e) => setP({ ...p, birthYear: e.target.value.replace(/\D/g, '') })} /></label>
         <label>Postcode (cijfers) <i className="opt">optioneel</i><input inputMode="numeric" maxLength={4} placeholder="8443" value={p.zip4 ?? ''} onChange={(e) => setP({ ...p, zip4: e.target.value.replace(/\D/g, '') })} /></label>
       </div>
+      <label>Voor wie kom je kijken? <i className="opt">optioneel</i><input placeholder="Bijv. Jutta Leerdam, of: de massastart" value={p.favorite ?? ''} onChange={(e) => setP({ ...p, favorite: e.target.value })} /></label>
       <div className="lbl">Geslacht <i className="opt">optioneel</i></div>
       {seg('gender', [['m', 'Man'], ['v', 'Vrouw'], ['x', 'Anders']])}
-      <button type="submit" className="btn btn-secondary sm" disabled={!p.visits && !p.with && !p.birthYear && !p.zip4 && !p.gender}>Opslaan</button>
+      <button type="submit" className="btn btn-secondary sm" disabled={!p.visits && !p.with && !p.birthYear && !p.zip4 && !p.gender && !p.favorite}>Opslaan</button>
     </form>
   );
 }
