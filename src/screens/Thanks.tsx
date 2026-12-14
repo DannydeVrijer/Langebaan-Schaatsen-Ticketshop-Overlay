@@ -169,6 +169,10 @@ function MockThanks() {
       )}
       {offer === 'ja' && <p className="note ok"><Icon name="check" size={15} /> Parkeerticket P5 staat in een nieuw mandje. <Link to="/winkelmand"><u>Afrekenen</u></Link></p>}
 
+      <section className="video-ph" aria-label="Bedankvideo">
+        {event.thanksVideo ? <video src={event.thanksVideo} controls playsInline preload="metadata" /> : <><span className="play"><Icon name="play" size={22} /></span><span><b>Bedankje van het ijs</b><small>[20 sec video: wie spreekt hem in? – teamsessie]</small></span></>}
+      </section>
+
       <section className="section">
         <h2 className="display h-sm">Wat nu?</h2>
         <div className="next-list">

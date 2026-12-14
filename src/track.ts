@@ -8,6 +8,7 @@
 import { useEffect, useState } from 'react';
 import { audienceLabel, dayOf, zoneInfo, type DayKey } from './data/event';
 import type { Line } from './state';
+import { allVariants } from './ab';
 
 declare global { interface Window { dataLayer?: Record<string, unknown>[] } }
 
@@ -16,7 +17,7 @@ const log: Tracked[] = [];
 const subs = new Set<() => void>();
 
 export function track(name: string, params: Record<string, unknown> = {}) {
-  const full = { ...params, ref: referrer() ?? undefined };
+  const full = { ...params, ref: referrer() ?? undefined, experiment: allVariants() };
   window.dataLayer = window.dataLayer ?? [];
   if ('ecommerce' in full) window.dataLayer.push({ ecommerce: null }); // GA4-advies: eerst leegmaken
   window.dataLayer.push({ event: name, ...full });

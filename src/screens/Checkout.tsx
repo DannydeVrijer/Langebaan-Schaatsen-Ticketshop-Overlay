@@ -30,7 +30,7 @@ export default function Checkout() {
   const [tried, setTried] = useState(false);
   const [openSum, setOpenSum] = useState(false);
   const [manual, setManual] = useState(false);
-  const { live } = useCatalog();
+  const { live, parking } = useCatalog();
   const [pms, setPms] = useState<PM[]>(live ? [] : mockPM);
   const [bill, setBill] = useState<ApiBill | null>(null);
   const [apiErr, setApiErr] = useState<string | null>(null);
@@ -62,6 +62,9 @@ export default function Checkout() {
   // Welke velden zijn verplicht? Naam, e-mail en land altijd; de rest alleen als de gekozen betaalmethode erom vraagt
   // (uit de Paylogic-bill). Geboortedatum en geslacht vragen we niet meer vooraf: dat staat optioneel op de bedankpagina.
   const need = (field: string) => !!chosen && chosen.required.includes(field);
+  // Parkeer-herinnering (order bump, teamsessie): alleen als er nog geen parkeerticket in het mandje zit en er op de bezoekdag nog plek is.
+  const visitDays = new Set(shop.lines.filter((l) => l.kind === 'ticket').flatMap((l) => (l.item.day === 'pp' ? ['vr', 'za', 'zo'] : [l.item.day])));
+  const parkTip = shop.lines.some((l) => l.kind === 'parking') ? null : parking.find((p) => visitDays.has(p.day) && !p.soldOut) ?? null;
   const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(f.email);
   // E-mail staat vooraan: zodra het klopt bewaren we mandje + adres ("je mandje staat klaar"-mail via Brevo).
   const keepCart = () => {
@@ -200,6 +203,14 @@ export default function Checkout() {
         </fieldset>
 
         {apiErr && <p className="alert" role="alert">{apiErr}</p>}
+
+        {parkTip && (
+          <aside className="bump">
+            <Icon name="car" size={20} />
+            <span><b>Nog geen parkeerticket.</b> {parkTip.lot} op {dayOf(parkTip.day)!.name.toLowerCase()} is nog beschikbaar, {euro(parkTip.price)} per auto. Aan de deur is het vol of duurder. [check tarief]</span>
+            <button type="button" className="btn btn-secondary sm" onClick={() => { shop.setQty(parkTip.id, 1); track('add_to_cart', { source: 'checkout_bump', ecommerce: { currency: 'EUR', value: parkTip.price, items: [itemOf({ kind: 'parking', item: parkTip, qty: 1 })] } }); }}>Toevoegen</button>
+          </aside>
+        )}
 
         <fieldset>
           <legend><span className="n">2</span> Hoe wil je betalen?</legend>

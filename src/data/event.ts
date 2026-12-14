@@ -18,6 +18,7 @@ export const event = {
   stakes: 'Wie pakt de startbewijzen voor de World Cups?',
   calStart: '20261030', calEnd: '20261102',
   official: 'Officiële ticketverkoop · KNSB & House of Sports',
+  thanksVideo: '' as string, // url van de bedankvideo (20 sec); leeg = placeholder. Open: wie spreekt hem in?
   shareText: (dag: string, plek: string, link: string) => `Ik ga ${dag} naar het World Cup Kwalificatietoernooi in Thialf, ${plek}. Ga je mee? Via deze link kies je dezelfde dag en plek: ${link}`,
 };
 
@@ -55,7 +56,8 @@ export const days: Day[] = [
  * proof = echte sociale bewijskracht per vak: aantallen uit Paylogic (capaciteit × bezetting vorig toernooi)
  * en een bezoekersquote (magievanschaatsen.nl). Alleen tonen als het klopt; [ ] = nog aan te leveren.
  */
-export const zoneInfo: Record<Zone, { title: string; place: string; group: Group; pitch: string; vakken?: string; tip?: string; short: string; proof?: string; quote?: keyof typeof quotes }> = {
+/** view = foto/360°-beeld vanaf de plek (teamsessie: regelen via TEN/Ann, Wouter bij NK Allround). Leeg = placeholder tonen. */
+export const zoneInfo: Record<Zone, { title: string; place: string; group: Group; pitch: string; vakken?: string; tip?: string; short: string; proof?: string; quote?: keyof typeof quotes; view?: string }> = {
   noord: { title: 'Ireen Wüst bocht', short: 'Staan in de bocht, waar het feest is', place: 'Staanplaats Noord', group: 'staan', pitch: 'Staan in de bocht, dicht op de schaatsers. Hier is het feest het luidst.', tip: 'Onze tip voor sfeer', proof: 'Vorig toernooi [2.100] fans op zaterdag · uitverkocht in [jaar]', quote: 'noord' },
   zuid: { title: 'Sven Kramer bocht', short: 'Staan in de bocht, op topsnelheid', place: 'Staanplaats Zuid', group: 'staan', pitch: 'Staan in de bocht waar de schaatsers met topsnelheid langs komen.', proof: 'Vorig toernooi [1.800] fans op zaterdag', quote: 'zuid' },
   west: { title: 'Tribune West', short: 'Zitplaats met overzicht over de baan', place: 'Zitplaats West', group: 'zitten', pitch: 'Vaste zitplaats aan het rechte eind, met overzicht over de hele baan.', vakken: 'Vak K – N', proof: '[x.xxx] zitplaatsen · vorig toernooi [xx]% bezet', quote: 'zitten' },

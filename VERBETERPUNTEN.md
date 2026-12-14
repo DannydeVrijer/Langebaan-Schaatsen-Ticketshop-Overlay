@@ -90,3 +90,26 @@ Uit de doorloop van 9 dec: de funnel zelf lekte weinig meer; de winst zat vóór
 | FAQ doorverkoop leeg | Conceptantwoord, te bevestigen bij KNSB/Paylogic |
 
 Nog aan te leveren (placeholders tussen [ ]): rijders per dag, aantallen per vak uit Paylogic, parkeer- en kindertips voor mail 2 en 3, doorverkoopbeleid, privacyverklaring-links.
+
+## v2.4 – teamsessie prototypes vergelijken (dec 2026)
+
+Verwerkt uit de sessie waarin drie prototypes naast elkaar lagen:
+
+| Idee uit de sessie | In de shop |
+|---|---|
+| Keuzehulp | "Help me kiezen": twee vragen → aanrader met reden en prijs → dag. Als **A/B-experiment** `start`: variant `keuzehulp` (knop in de hero) vs `dag` (linkje onder de tegels). Wissel in de demo-footer of met `?v=keuzehulp`. Zo beantwoorden we de open vraag "start met keuzehulp of met dag kiezen?" met data. |
+| Zicht vanaf je plek (360°) | Placeholder per vak in de uitklap (`zoneInfo[].view`); beelden regelen via TEN/Ann, Wouter bij het NK Allround. |
+| Voortgangsbalk | Stond er al (`StepBar`). |
+| Sociaal bewijs en schaarste | Stond er al; besluit sessie bevestigd: schaarste alleen bij echte beperkte voorraad (`limited`/`soldOut` uit Paylogic). |
+| Uitgelichte aanrader | "Onze tip"-labels + de aanrader uit de keuzehulp. |
+| Parkeer-upsell met extra herinnering bij afrekenen | Order bump in stap 4: eerste beschikbare terrein op de bezoekdag, één knop, nooit vooraf aangevinkt. |
+| Bedankpagina met WhatsApp | Stond er al (vriendenlink met ref-code). |
+| Bedankvideo | Placeholder op de bedankpagina; open: wie spreekt hem in? |
+| A/B-testen i.p.v. discussiëren | `src/ab.ts`: variant per bezoeker, zit in elk meetpunt (`experiment`), zodat GA4 de trechter per variant laat zien. Kandidaat-experimenten: startscherm, wachtlijst tonen/verbergen, vorm van sociaal bewijs. |
+
+Open vragen uit de sessie en waar ze staan:
+- Wachtlijst wel/niet tonen → als experiment opnemen (zie TRACKING.md); de inschrijvingen zijn sowieso input voor de capaciteitsvraag.
+- Welke vorm van sociaal bewijs mag → alleen echte cijfers; bij lage aantallen het cijfer weglaten en de quote laten staan (de shop verbergt `proof` als het veld leeg is).
+- Eén shop voor meerdere events in één bestelling → vraag aan Paylogic (capaciteit, zitplaatsindeling, geldstromen).
+- Retargeting en cookietoestemming → TRACKING.md; na te vragen bij Jesse en Thijme.
+- Nulmeting huidige shop en verdeling mobiel/desktop → vastleggen vóór de A/B-tests (Fleur).

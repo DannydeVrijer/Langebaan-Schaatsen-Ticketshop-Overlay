@@ -33,7 +33,9 @@ BFF   →  Meta Conversions API (server-side, voor purchase; omzeilt adblockers 
 | `profile_completed` | optionele vragen na de koop | `fields[]` |
 | `mail_preview` | voorbeeldmail bekeken (demo) | `mail` |
 
-Elk event krijgt automatisch `ref` mee als de bezoeker via een vriendenlink kwam. Zo zie je in GA4 welk deel van de omzet via vrienden komt.
+| `keuzehulp_open` / `keuzehulp_result` | keuzehulp geopend / aanrader gekozen | `from`, `zone`, `day`, `q1`, `q2` |
+
+Elk event krijgt automatisch `experiment` mee (`{ start: 'dag' | 'keuzehulp' }`, zie `src/ab.ts`): daarmee bouw je in GA4 een vergelijking per variant. Elk event krijgt ook `ref` mee als de bezoeker via een vriendenlink kwam. Zo zie je in GA4 welk deel van de omzet via vrienden komt.
 
 ## Items
 
@@ -58,3 +60,20 @@ Elk ticket is een item met `item_category: ticket`, `item_category2: dag` (vrijd
 ## Live (Paylogic)
 
 Bij een echte koppeling vuurt `purchase` niet op de simulatieknop maar op de bedankpagina zodra `GET /orders/{uid}` `status: completed` teruggeeft (`LiveThanks` in `src/screens/Thanks.tsx`). Daar is het nog niet ingebouwd; zie de to-do in KOPPELING.md.
+
+## A/B-testen
+
+De shop kent experimenten in `src/ab.ts`. Een bezoeker krijgt per experiment één keer willekeurig een variant (localStorage); `?v=<variant>` forceert hem. De variant zit in elk event, dus in GA4 maak je een vergelijking (Explore → trechter, segment op `experiment.start`). Pas een winnaar toe als het verschil groot genoeg is voor het aantal kopers: bij een paar honderd bestellingen per event zijn alleen grote effecten meetbaar; kleine verschillen vragen om meerdere events achter elkaar.
+
+Geplande experimenten (teamsessie dec 2026):
+1. `start`: dagtegels eerst vs. keuzehulp prominent. Loopt in de demo.
+2. `wachtlijst`: tonen vs. verbergen bij uitverkocht. Zorg: remt het de koop? Voordeel: inzicht in vraag.
+3. `proof`: aantal fans vs. alleen quote vs. niets.
+
+Nulmeting eerst: leg van de huidige Paylogic-shop vast: bezoekers, conversie, gemiddelde orderwaarde, aandeel mobiel/desktop, aandeel met parkeren, aandeel passe-partout. Zonder nulmeting is "beter" niet aantoonbaar.
+
+## Cookietoestemming en retargeting
+
+- Zonder toestemming: alleen cookieloze metingen (GA4 Consent Mode v2 in "denied"-stand; geen Meta Pixel). De shop zelf heeft geen cookies nodig (mandje en voorkeuren staan in localStorage en vallen onder functioneel).
+- Met toestemming (marketing): Meta Pixel + CAPI, GA4 met cookies, retargeting-doelgroepen (bezoekers met `add_to_cart` zonder `purchase`).
+- Vraag voor Paylogic: welke consent-oplossing draait op tickets.schaatsen.nl en staat retargeting nu aan? Na te vragen bij Jesse en Thijme (teamsessie).

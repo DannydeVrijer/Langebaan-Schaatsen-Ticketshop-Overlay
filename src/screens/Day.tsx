@@ -9,6 +9,8 @@ import { useShop } from '../state';
 import { asset } from '../asset';
 import { itemOf, referrer, track } from '../track';
 import { addWaitlist, clearLead, getLead, waitlistList } from '../crm';
+import { Keuzehulp } from '../components/Keuzehulp';
+import { variant } from '../ab';
 
 const minOf = (ps: Product[]) => { const a = ps.filter((p) => !p.soldOut); const v = a.filter((p) => p.audience !== 'kids'); return Math.min(...(v.length ? v : a).map((p) => p.price)); };
 
@@ -175,6 +177,9 @@ export default function Day() {
                           </div>
                         );
                       })}
+                      <div className="view-ph" aria-label="Zicht vanaf je plek">
+                        {zi.view ? <img src={asset(zi.view)} alt={`Zicht vanaf ${zi.title}`} /> : <><Icon name="eye" size={16} /><span>Zicht vanaf je plek · <i>[360°-beeld volgt]</i></span></>}
+                      </div>
                       {(zi.proof || zi.quote) && (
                         <div className="proof">
                           {zi.proof && <span className="proof-n"><Icon name="users" size={14} /> {zi.proof}</span>}
@@ -319,6 +324,9 @@ function DayPicker() {
   const nav = useNavigate();
   const { minAdult, ppCompare, status, error, reload } = useCatalog();
   const [prog, setProg] = useState(false);
+  const [help, setHelp] = useState(false);
+  // A/B: startscherm 'dag' (dagtegels eerst) of 'keuzehulp' (knop "Help me kiezen" prominent in de hero)
+  const [startVariant] = useState(() => variant('start'));
   // "Je mandje staat nog klaar": in het echt komt de koper via de herinneringsmail van Brevo terug; hier herkennen we het opgeslagen mandje.
   const [lead, setLead] = useState(() => { const l = getLead(); return l && Object.keys(l.qty).length && !shop.count ? l : null; });
   if (status === 'loading' || status === 'error') return <CatalogState status={status} error={error} reload={reload} />;
@@ -338,6 +346,7 @@ function DayPicker() {
           <span className="eyebrow">{event.dates} · Thialf, Heerenveen</span>
           <h1 className="display">{event.name}</h1>
           <p>{event.stakes}</p>
+          {startVariant === 'keuzehulp' && <button type="button" className="btn btn-primary sm kh-cta" onClick={() => { track('keuzehulp_open', { from: 'hero' }); setHelp(true); }}>Help me kiezen <Icon name="chev" size={16} /></button>}
         </div>
       </section>
 
@@ -370,6 +379,8 @@ function DayPicker() {
       </div>
 
       <p className="price-note">Prijzen per persoon, inclusief servicekosten. Kinderen t/m 5 jaar gratis. <button type="button" className="inline-link" onClick={() => setProg(true)}>Bekijk het programma</button></p>
+      {startVariant === 'dag' && <p className="price-note">Weet je nog niet welk vak? <button type="button" className="inline-link" onClick={() => { track('keuzehulp_open', { from: 'link' }); setHelp(true); }}>Help me kiezen</button></p>}
+      {help && <Keuzehulp onClose={() => setHelp(false)} />}
 
       <ul className="usp-quiet" aria-label="Zekerheden">
         {usps.slice(0, 2).map((u) => <li key={u}><Icon name="check" size={14} /> {u}</li>)}
