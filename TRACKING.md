@@ -32,7 +32,6 @@ BFF   →  Meta Conversions API (server-side, voor purchase; omzeilt adblockers 
 | `share` | vriendenlink gedeeld | `method: whatsapp / clipboard` |
 | `profile_completed` | optionele vragen na de koop | `fields[]` |
 | `mail_preview` | voorbeeldmail bekeken (demo) | `mail` |
-
 | `keuzehulp_open` / `keuzehulp_result` | keuzehulp geopend / aanrader gekozen | `from`, `zone`, `day`, `q1`, `q2` |
 
 Elk event krijgt automatisch `experiment` mee (`{ start: 'dag' | 'keuzehulp' }`, zie `src/ab.ts`): daarmee bouw je in GA4 een vergelijking per variant. Elk event krijgt ook `ref` mee als de bezoeker via een vriendenlink kwam. Zo zie je in GA4 welk deel van de omzet via vrienden komt.
